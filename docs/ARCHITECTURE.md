@@ -2,6 +2,52 @@
 
 Status: **FINAL** (approved 2026-11-10). Specs in `.kiro/specs/` implement this document. Changes go through a new decision entry here.
 
+## 0. Shipped architecture (summary for judges, 2026-11-24)
+
+The sections after this one are the original plan (2026-11-10). This summary describes what shipped.
+
+```mermaid
+flowchart LR
+  subgraph kit["Kit: packages/"]
+    core["core (pure TS)<br/>engine, guards, prompts,<br/>quote check, i18n"]
+    web["web (browser)<br/>Web Speech, session runtime,<br/>parsing, proxy provider"]
+    ui["ui (React)<br/>SVG ghost, captions,<br/>inputs, consent"]
+  end
+  subgraph apps["apps/"]
+    gi["ghost-interview"]
+    gd["ghost-defense"]
+  end
+  edge["Netlify Edge Function<br/>/api/llm and /api/llm/stream"]
+  blobs[("Netlify Blobs<br/>kill switch, daily cap")]
+  gemini[("Google Gemini<br/>free tier")]
+  gi --> ui
+  gd --> ui
+  ui --> web --> core
+  edge --> core
+  gd -- "after consent, same origin" --> edge
+  edge --> blobs
+  edge -- "server key" --> gemini
+```
+
+**Guards**
+- **Verified quotes:** every question and correction carries a quote that must be found in its own excerpt (after normalization). Unverified questions are dropped; an unverified correction becomes "I can't point to that part of your file".
+- **Untrusted text:** file text and answers go only inside blocks with a random tag per request, after the fixed instructions and before a reminder; control and zero-width characters and the tag itself are removed; instruction-like text is counted, never obeyed (property P27).
+- **Output guards:** strict hand-written checks in core (exact keys, types, lengths, no markup or links, the interface language) on every model output, streamed or whole (P25, P28).
+- **Consent:** an explicit screen before the first request of every session, with two equal choices; nothing leaves the browser before "Continue with AI" (tested with a request recorder).
+- **Proxy limits:** same-origin check, 24 KB body cap, per-request input caps, rate limit (20 per minute per IP), a daily cap and a kill switch in Netlify Blobs, one retry on transient upstream errors, and no upstream text in responses or logs. The build fails if a key appears in `dist/`.
+- **Honest fallback:** a failed AI turn is answered by the demo rules and labeled; two failures in a row pin demo for the session.
+
+**Accessibility rules**
+- No time pressure: no timers, countdowns or auto-send; speaking has no time limit.
+- Explicit confirmation: the interpreted answer is always shown, with Send focused; Edit and Answer again stay available.
+- Captions synced to speech, a transcript announced once per line, full muted mode, reduced motion, keyboard only, two input methods.
+
+**Test strategy**
+- Unit tests (Vitest) and property-based tests (fast-check) in `packages/core`, `packages/web`, `packages/ui` and the Edge Function handler, which runs as a pure function with fake request, fetch, clock and Blobs.
+- Mutation checks on logic with security or correctness weight (quote checks, guards, proxy validation, limits, turn-taking): a change is made by hand, the tests must fail, the file is restored.
+- Playwright end-to-end tests with fake speech, recognition and streaming, a network guard that fails on any other origin, and axe (WCAG 2.2 AA) in English and Spanish with reduced motion on and off.
+- A small script, `scripts/eval-defense.mjs`, checks the golden files against the live proxy with a hard request cap.
+
 ## 1. Overview
 
 The **kit** (the reusable skeleton) is three packages under `packages/`. The two apps under `apps/` are built only from the kit.

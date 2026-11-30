@@ -2,6 +2,31 @@
 
 A running log of how Ghost Examiner is built with Kiro: steering, specs, skills, MCP, powers, hooks and property-based testing. Newest entries go at the bottom of each section. The judges' write-up is distilled from this file.
 
+## Summary for the judges (counted from the repo, 2026-11-24)
+
+| What | Count | Where |
+|---|---|---|
+| Specs | 4 (requirements, design, tasks each) | `.kiro/specs/` |
+| Tasks done / planned | 97 of 148: kit-skeleton-ghost 36/38, voice-speech 40/51, ghost-defense-live 21/29, morse-input 0/30 (postponed) | each `tasks.md` |
+| Steering files | 6 (5 always included, 1 by file match) | `.kiro/steering/` |
+| Skills | 9 | `.kiro/skills/` |
+| Hooks | 1 (core checks on save, shell only) | `.kiro/hooks/` |
+| MCP servers | 1 (Playwright, pinned to 0.0.86), plus the Context7 power | `.kiro/settings/mcp.json` |
+| Property-based tests | 16 properties (P1–P9, P23–P29) in 14 files | `*.prop.test.ts`, table below |
+| Timeline rows that record mutation checks | 82 | Timeline below |
+| Test files | 74 unit/property, 9 Playwright specs (792 unit and 55 e2e tests in the last full run) | `*.test.*`, `apps/*/e2e/` |
+| Commits | 175 | `git log` |
+
+**How spec-driven development shaped the product**
+- **Scope cuts were decisions, not drift.** With 14 days left, the owner postponed the whole Morse spec (designed, property tests planned, 0 tasks built) and moved all effort to ghost-defense-live. Later the owner cut bring-your-own-key and moved PDF ahead of AI for ghost-interview. Each cut is a line in `tasks.md`.
+- **Lean mode.** When Kiro credits became the constraint, the owner added a "Lean mode until submission" section to steering `workflow.md`: no new specs, mutation checks only for security or correctness logic, one browser look per visible change, short reports. Kiro followed it from the next task.
+- **Steering caught a rule conflict.** The owner asked for a voice flow with a 2-second auto-send countdown. Kiro stopped before writing code: `accessibility-ethics.md` requires explicit confirmation and forbids time limits, and the privacy notice promised the microphone only on a button press. Kiro proposed two options; the owner chose the one inside the rules (Voice or Type at the start, no timers, explicit Send) and the privacy text was updated first.
+- **Requirements changed through the docs.** Owner decisions (transcript lines, mixed labels, fallback after two failures, streamed text shown when spoken) went into requirements, design or `tasks.md` in their own docs-only commits before code.
+
+**What Kiro did, and what the owner decided**
+- **The owner decided:** product scope and every cut, the provider (Gemini through a Netlify Edge Function), limits (daily cap 300), dependencies, label and fallback rules, the voice flow, lean mode, every production deploy, and all account steps (Gemini key, Netlify import, environment variables).
+- **Kiro did:** drafted requirements, designs and tasks for approval; wrote the code and tests (tests first), ran mutation checks, browser walk-throughs through the Playwright MCP and axe; ran the capped live check; logged everything here; and stopped to ask when a request broke steering or needed an owner action (for example the live 503 before the environment variables were in place).
+
 ## Timeline
 | Date | What | Kiro feature |
 |---|---|---|

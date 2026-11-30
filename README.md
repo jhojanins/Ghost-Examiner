@@ -1,95 +1,89 @@
 # Ghost Examiner
 
-A reusable kit for "face to face" practice conversations with an animated ghost examiner, plus two apps built from it. Built for Kiroween 2026, category **Skeleton Crew**.
+A reusable **skeleton kit** for face-to-face practice conversations with a calm, animated ghost examiner, plus **two apps** built only from it. Built solo by a student for **Kiroween 2026**, category **Skeleton Crew** (also entered for **Best Student**).
+
+**Live demo:** https://ghost-examiner-kit.netlify.app
 
 ## The skeleton and the two apps
 
 | Part | Folder | What it is |
 |---|---|---|
-| **The skeleton (the kit)** | [`packages/`](packages/) | Reusable code. Both apps are built only from it. |
-| ↳ core | [`packages/core`](packages/core) | Pure TypeScript, no React, no DOM: question engine, input adapters, speech timeline, ghost pose, i18n, LLM provider interface with a demo provider. |
-| ↳ web | [`packages/web`](packages/web) | Browser runtime, no React: session runtime, the ghost's voice (speech synthesis, voices installed on the device only), voice input (speech recognition), clock, browser language. |
-| ↳ ui | [`packages/ui`](packages/ui) | React components: app shell, ghost SVG and animation, captions, transcript, privacy notice, typed and voice answer input, ghost voice toggle, confirmation, feedback panel. |
-| **App 1** | [`apps/ghost-interview`](apps/ghost-interview) | Job-interview practice. The ghost asks a question, you answer by typing or speaking, confirm how it was understood, and get practice feedback. |
-| **App 2** | [`apps/ghost-defense`](apps/ghost-defense) | Defense of a document you upload. **Work in progress: only the shell exists today.** |
+| **Kit (the skeleton)** | [`packages/`](packages/) | Reusable for any "examiner" conversation |
+| ↳ core | [`packages/core`](packages/core) | Pure TypeScript, no React, no DOM: question engine, input contract, speech timeline, ghost pose, i18n, LLM provider interface, prompt templates and output guards |
+| ↳ web | [`packages/web`](packages/web) | Browser side, no React: Web Speech voice in and out, session runtime, file parsing, the proxy provider |
+| ↳ ui | [`packages/ui`](packages/ui) | React: the SVG ghost with lip-synced captions, inputs, inline confirmation, consent and privacy screens |
+| App | [`apps/ghost-interview`](apps/ghost-interview) | Job-interview practice |
+| App | [`apps/ghost-defense`](apps/ghost-defense) | Defend your own thesis or project: the ghost questions you about your file and quotes it |
 
-The apps differ only in configuration, content and screens. Dependency direction: `apps → ui → web → core`, enforced by each package's TypeScript settings.
+The two apps differ only by configuration and content. The LLM proxy is a Netlify Edge Function in [`netlify/`](netlify/).
 
-**Live site:** _coming with the Day 5 checkpoint (task 34)._
+## Try it in 30 seconds
 
-## Status
+1. Open the [live demo](https://ghost-examiner-kit.netlify.app) and choose **Ghost Defense**.
+2. Pick **Voice conversation** (the ghost asks aloud, then listens) or **Type**.
+3. Accept the privacy notice, then upload a `.txt` or `.md` file, or press **Sample in English** / **Ejemplo en español**.
+4. Check the preview, press **Start**, and choose **Continue offline (demo)** or **Continue with AI**.
+5. Answer. Your words are shown first; nothing is sent until you press **Send**.
 
-What works today, in English and Spanish:
+Use fictional files. The samples are fictional.
 
-- Ghost Interview runs one practice question end to end: greeting, privacy notice, the question, a typed or spoken answer, a confirmation step, demo feedback, and a closing line.
-- The ghost is a hand-drawn SVG with 4 expressions and 4 mouth shapes, lip-synced to live captions.
-- **The ghost's voice:** after you accept the privacy notice, the ghost reads its lines aloud with a voice installed on your device. The "Ghost voice" button turns it off. Captions and the mouth always run, so the ghost also works fully muted. If the browser has no speech synthesis, or no installed voice for the current language, the ghost stays muted and the button says why.
-- **Voice answers:** in browsers that support the Web Speech API's `SpeechRecognition` (for example Chrome and Safari), "Start speaking" listens and shows your words as you speak. When you stop, the words go to the confirmation step like a typed answer. Typing always works too.
-  - Brave, and some other browsers, have the API but block it. The voice button then says voice input isn't available and you type instead.
-  - Firefox has no `SpeechRecognition`. The session runs as a **Preview** with typing only, and the header says why.
-- Ghost Defense shows its shell and a link to Ghost Interview. The document defense is not built yet.
+## Honest status
 
-Still pending:
+| Feature | Status |
+|---|---|
+| Ghost Interview | Works. Feedback is a **keyword-based demo evaluator**, not AI, and is labeled as such. |
+| Ghost Defense, offline | Works with no key: questions and replies come from simple rules on your device, labeled "Demo mode". |
+| Ghost Defense, AI | Works through our proxy with **Google Gemini**, only after an explicit consent screen. On Gemini's free tier, Google may use the content to improve its products and **human reviewers may read it**. |
+| Labels | Every screen says whether replies come from AI, the demo rules, or a mix. Quotes are shown only if they are found in your file. |
+| Ghost voice and captions | Local browser voices, live captions, mouth synced to the words, full muted mode. |
+| Voice answers | Browser speech recognition. Verified by hand: **Brave on macOS** (the ghost speaks; Brave blocks recognition, so typing is used). Chrome and Safari: covered by automated tests in Chromium with fake speech APIs; a hand check in real Chrome and Safari is **not logged yet**. |
+| Languages | English and Spanish, everywhere. |
 
-- Voice input is tested only with a simulated speech recognizer in the automated tests. It has not been checked with a real microphone yet; that check, in Chrome and Safari, comes next.
-- Morse code input, Ghost Defense, and optional real AI providers.
-- Hands-free answering and interrupting the ghost by speaking are planned, and may be cut for time.
+### Known limits
+
+- **PDF is not supported.** Use `.txt` or `.md`, or paste the text.
+- **Brave blocks speech recognition.** The app says so and falls back to typing.
+- **Free-tier rate limits.** When Gemini is busy, that turn is answered by the demo rules and labeled; after two failures in a row the rest of the session is demo.
+- **Practice only.** Feedback is never a grade or a hiring or academic verdict.
+- **Morse input** was designed (spec c) but postponed; it is not in the apps.
+
+## Accessibility and privacy
+
+- No time limits, no countdowns, no auto-send: every answer is shown and **confirmed by you** before it is evaluated.
+- At least two input methods per question (typing always works); everything works by keyboard; WCAG 2.2 AA, checked with axe in English and Spanish, with reduced motion on and off.
+- The microphone is used only when you press the voice button, or after each question if you chose Voice conversation; you can turn it off at any time.
+- Demo mode sends nothing. In AI mode, only excerpts of your file (at most 6,000 characters per request) and your confirmed answers go to Google Gemini through our proxy. Nothing is stored: no accounts, no server-side storage, no tracking. The proxy logs only the task, status code and latency.
+- The proxy has a rate limit, a daily cap and a kill switch, and never sends the API key to the browser.
 
 ## Run it locally
 
-You need Node.js 24 or newer and pnpm 12 (the version is pinned in `package.json`). If you do not have pnpm, `npm install -g pnpm` installs it. With Node.js 24 you can also run `corepack enable`.
+You need Node.js 24 or newer and pnpm 12 (the version is pinned in `package.json`).
 
 ```sh
 pnpm install                          # install everything
 pnpm --filter ghost-interview dev     # Ghost Interview at http://localhost:5173/interview/
 pnpm --filter ghost-defense dev       # Ghost Defense at http://localhost:5173/defense/
-pnpm build                            # build the whole site into dist/
+pnpm build                            # build the whole site into dist/ (and scan it for keys)
 ```
 
-Run one dev server at a time, or the second one moves to port 5174.
+Run one dev server at a time. Locally, Ghost Defense's AI mode has no proxy and falls back to demo.
 
-Checks (all single-shot, no watch mode):
+Checks (all single-shot):
 
 ```sh
-pnpm typecheck                        # TypeScript in every package and app
+pnpm typecheck                        # TypeScript in every package, app and the Edge Function
 pnpm lint                             # ESLint
 pnpm test                             # unit and property-based tests (Vitest + fast-check)
 pnpm exec playwright install chromium # once, before the first e2e run
-pnpm e2e                              # end-to-end tests (fake speech APIs), with axe and a network guard
+pnpm e2e                              # end-to-end tests with fake speech APIs, axe and a network guard
 ```
 
-## Demo mode
-
-Everything runs in demo mode, with no API key and no account:
-
-- The feedback comes from a **keyword-based demo evaluator** that runs in your browser. It checks whether your answer mentions the question's key points. It does not read or understand your answer like a person or an AI model would, and the app says so next to the feedback.
-- The question and the sample answers are fictional.
-- Real AI providers come later. They will be optional, named before use, and fall back to demo mode.
-- **GitHub Pages mirror:** the backup copy on GitHub Pages has no proxy (`/api/llm` exists only on Netlify). There, Ghost Defense's "Continue with AI" falls back to demo mode at the first request, and the screen says so with its demo label.
-
-## Accessibility and privacy
-
-- Target: WCAG 2.2 AA. Every screen works by keyboard alone, with a visible focus ring.
-- Every ghost line has live captions, and finished lines stay in a transcript that screen readers hear once (lines spoken aloud are not repeated).
-- The ghost respects `prefers-reduced-motion` (no blinking), and nothing flashes.
-- Before any answer is evaluated, you see how it was understood and can confirm, edit or answer again. There is no time limit.
-- The app follows your browser language (English or Spanish) and can switch at any time without losing progress.
-- **Privacy:** demo mode runs in your browser. This app sends your answers to no server, and they are gone when you close the page. Do not enter personal or sensitive data. The end-to-end tests fail if the app makes any request to another origin.
-- **Voice privacy:** answering by voice is optional. The microphone is asked for only when you press the voice button. To turn your speech into text, your browser may send your voice to the company that makes it, for example Google for Chrome or Apple for Safari, so your voice may leave your device. This app only receives the text. It never records or stores audio.
-- The ghost speaks with voices installed on your device, so its lines are not sent anywhere to be spoken.
-- Automated checks: axe (WCAG 2.2 AA tags) runs in the end-to-end tests, in English and Spanish, with reduced motion on and off.
+The **GitHub Pages mirror** (backup) has no proxy: there, "Continue with AI" falls back to labeled demo mode.
 
 ## How it was built with Kiro
 
-The project is built with Kiro using spec-driven development:
-
-- **Steering** in [`.kiro/steering/`](.kiro/steering/): product, structure, tech, workflow and accessibility rules.
-- **Specs** in [`.kiro/specs/`](.kiro/specs/): requirements, design and tasks for the kit and the slice (`kit-skeleton-ghost`) and for voice and speech (`voice-speech`).
-- **Skills** in [`.kiro/skills/`](.kiro/skills/): accessibility review, ghost persona, ghost animation, testing, prompt-injection defense and more.
-- **Hooks** in [`.kiro/hooks/`](.kiro/hooks/), **MCP** (Playwright, for keyboard-only browser checks) and **property-based tests** with fast-check.
-
-The full log, with what worked and what we learned, is in [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md). Architecture decisions are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Deployment steps are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+Spec-driven, with steering, skills, a hook and the Playwright MCP server. See [`docs/KIRO_USAGE.md`](docs/KIRO_USAGE.md), [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`.kiro/specs/`](.kiro/specs/), [`.kiro/steering/`](.kiro/steering/), [`.kiro/skills/`](.kiro/skills/) and [`.kiro/hooks/`](.kiro/hooks/). Deploying: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ## License
 
-[MIT](LICENSE) © 2026 Jhojan Daniel Rivera Fuentes. The ghost is original artwork made for this project.
+[MIT](LICENSE).
