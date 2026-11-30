@@ -27,14 +27,14 @@ export function floatTransform(float: number): string {
  * One pre-drawn path per viseme; only the active one is visible (no path morphing).
  * None of them curves up at the corners: the examiner never smiles.
  */
-const MOUTHS: Record<Viseme, { d: string; filled: boolean }> = {
-  rest: { d: 'M108,149 Q120,146.5 132,149', filled: false }, // flat, a touch serious
-  A: { d: 'M112,146.5 C112,141.5 128,141.5 128,146.5 C128,154.5 124,159 120,159 C116,159 112,154.5 112,146.5 Z', filled: true }, // open, rounded corners
-  E: { d: 'M109,148 Q120,142 131,148 Q120,155 109,148 Z', filled: true }, // wide and a little open; the corners stay level (no grin)
-  O: { d: 'M113.5,150 A6.5,7.5 0 1,0 126.5,150 A6.5,7.5 0 1,0 113.5,150 Z', filled: true },
-  U: { d: 'M116,150 A4,5 0 1,0 124,150 A4,5 0 1,0 116,150 Z', filled: true }, // a small round pucker, smaller than O
-  MBP: { d: 'M113,148.5 Q120,144 127,148.5 Q120,153 113,148.5 Z', filled: true }, // lips pressed together
-  FV: { d: 'M112,150 Q120,144 128,150 Z', filled: true }, // upper lip over the lower one: an arch with a flat base
+const MOUTHS: Record<Viseme, { d: string; filled: boolean; ring?: boolean }> = {
+  rest: { d: 'M107,150 Q120,147.5 133,150', filled: false }, // flat, a touch serious
+  A: { d: 'M111,145 C111,139 129,139 129,145 C129,156 125,162 120,162 C115,162 111,156 111,145 Z', filled: true }, // tall and open
+  E: { d: 'M105,147.5 Q120,143 135,147.5 Q120,154 105,147.5 Z', filled: true }, // the widest, and shallow: level corners
+  O: { d: 'M112,151 A8,9 0 1,0 128,151 A8,9 0 1,0 112,151 Z', filled: true }, // a full round opening
+  U: { d: 'M115.5,151 A4.5,5 0 1,0 124.5,151 A4.5,5 0 1,0 115.5,151 Z', filled: false, ring: true }, // a small pucker: a ring, not a hole
+  MBP: { d: 'M110,149 Q120,152.5 130,149 M112,152 Q120,155 128,152', filled: false }, // lips pressed: two lines
+  FV: { d: 'M111,148 Q120,144 129,148 L129,153 Q120,156 111,153 Z M113,147.6 H127 V150.4 H113 Z', filled: true }, // upper teeth on the lower lip: a light band (even-odd hole)
 };
 
 /** Round frames, bridge and temples; drawn twice so the orange gets a 2 px dark edge. */
@@ -83,7 +83,7 @@ export function Ghost({ pose, locale, ref }: GhostProps) {
         <path
           data-part="body"
           fill={`url(#${gradientId})`}
-          d="M45,250 L45,110 C45,62 80,30 120,30 C160,30 195,62 195,110 L195,250 Q170,278 145,250 Q120,278 95,250 Q70,278 45,250 Z"
+          d="M38,250 L38,116 C38,66 76,36 120,36 C164,36 202,66 202,116 L202,250 Q175,276 147,250 Q120,276 93,250 Q65,276 38,250 Z"
         />
 
         <g data-part="brows" stroke={INK} strokeWidth="4" strokeLinecap="round">
@@ -113,7 +113,7 @@ export function Ghost({ pose, locale, ref }: GhostProps) {
 
         <g data-part="mouth" className="ge-mouth">
           {(Object.keys(MOUTHS) as Viseme[]).map((viseme) => {
-            const { d, filled } = MOUTHS[viseme];
+            const { d, filled, ring } = MOUTHS[viseme];
             return (
               <path
                 key={viseme}
@@ -121,8 +121,9 @@ export function Ghost({ pose, locale, ref }: GhostProps) {
                 d={d}
                 visibility={viseme === pose.viseme ? 'visible' : 'hidden'}
                 fill={filled ? INK : 'none'}
+                fillRule="evenodd"
                 stroke={INK}
-                strokeWidth={filled ? '2' : '3.5'}
+                strokeWidth={filled ? '2' : ring ? '3' : '3.5'}
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
@@ -144,9 +145,22 @@ export function Ghost({ pose, locale, ref }: GhostProps) {
           <rect x="176" y="144" width="20" height="10" rx="2" fill={GLASSES} strokeWidth="2" />
         </g>
 
-        <g data-part="hands" fill={MINT} stroke={INK} strokeWidth="1.5">
-          <ellipse cx="164" cy="214" rx="10" ry="7" />
-          <ellipse cx="214" cy="172" rx="7" ry="9" />
+        <g data-part="hands" fill={MINT} stroke={INK} strokeWidth="1.8" strokeLinejoin="round">
+          {/* Lower hand under the clipboard, thumb over its front edge. */}
+          <path d="M150,212 C150,203 160,200 168,204 L174,208 C177,211 175,216 171,216 L170,222 C162,226 150,222 150,212 Z" />
+          <path d="M166,207 C170,203 176,205 175,210" fill="none" />
+          {/* Upper hand at the side, holding it steady. */}
+          <path d="M206,160 C214,158 220,166 218,176 C217,184 210,188 205,184 L203,176 C201,170 201,162 206,160 Z" />
+        </g>
+        {/* Listening and thinking looks (batch 2): static marks that fade in, never move or flash. */}
+        <g data-part="listening" className="ge-listening" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" aria-hidden="true">
+          <path d="M28,98 Q20,110 28,122" />
+          <path d="M19,92 Q8,110 19,128" />
+        </g>
+        <g data-part="thinking" className="ge-thinking" fill={INK} aria-hidden="true">
+          <circle cx="178" cy="44" r="3.5" />
+          <circle cx="190" cy="34" r="4.5" />
+          <circle cx="204" cy="22" r="5.5" />
         </g>
       </svg>
     </div>

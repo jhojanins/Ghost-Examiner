@@ -63,20 +63,26 @@
  * Attentive (listening): brows a touch up, eyes a touch wider. Less than approving.
  */
 .ge-ghost[data-expression='attentive'] .ge-brow {
-  transform: translateY(-5px);
+  transform: translateY(-8px);
 }
 .ge-ghost[data-expression='attentive'] .ge-eye {
-  transform: scale(1.05, 1.15);
+  transform: scale(1.1, 1.25);
 }
-/* Quietly amused: level brows a little up, relaxed eyes, the mouth a little off-center. No smile. */
-.ge-ghost[data-expression='amused'] .ge-brow {
-  transform: translateY(-4px);
+.ge-ghost[data-expression='attentive'] .ge-mouth {
+  transform: scaleX(0.85);
+}
+/*
+ * Quietly amused (batch 2: distinct from attentive at a glance): one brow raised and tilted, the
+ * other level, eyes narrowed, the mouth pulled to one side. Still no smile.
+ */
+.ge-ghost[data-expression='amused'] .ge-brow-left {
+  transform: translateY(-10px) rotate(-10deg);
 }
 .ge-ghost[data-expression='amused'] .ge-eye {
-  transform: scaleY(0.75);
+  transform: scaleY(0.5);
 }
 .ge-ghost[data-expression='amused'] .ge-mouth {
-  transform: translateX(3px) rotate(-3deg);
+  transform: translateX(6px) rotate(-8deg);
 }
 /*
  * Surprised: level brows raised high, small round pupils (approving has large ones), the mouth a
@@ -104,4 +110,29 @@
 .ge-ghost[data-reduced-motion='true'] .ge-eye,
 .ge-ghost[data-reduced-motion='true'] .ge-mouth {
   transition-duration: 150ms;
+}
+
+/* Listening and thinking looks (batch 2): opacity fades only, slow and calm; never a flash. */
+.ge-ghost .ge-listening,
+.ge-ghost .ge-thinking {
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.ge-ghost[data-activity='listening'] .ge-listening,
+.ge-ghost[data-activity='thinking'] .ge-thinking {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ge-ghost .ge-listening,
+  .ge-ghost .ge-thinking {
+    transition-duration: 150ms;
+  }
+}
+.ge-ghost[data-reduced-motion='true'] .ge-listening,
+.ge-ghost[data-reduced-motion='true'] .ge-thinking {
+  transition-duration: 150ms;
+}
+/* Pause motion settles the float with a 150 ms ease; resuming starts at once (owner decision). */
+.ge-ghost-float:has(> .ge-ghost[data-reduced-motion='true']) {
+  transition: transform 150ms ease-out;
 }
