@@ -153,14 +153,15 @@ export function Ghost({ pose, locale, ref }: GhostProps) {
           <path d="M206,160 C214,158 220,166 218,176 C217,184 210,188 205,184 L203,176 C201,170 201,162 206,160 Z" />
         </g>
         {/* Listening and thinking looks (batch 2): static marks that fade in, never move or flash. */}
-        <g data-part="listening" className="ge-listening" fill="none" stroke={INK} strokeWidth="3" strokeLinecap="round" aria-hidden="true">
-          <path d="M28,98 Q20,110 28,122" />
-          <path d="M19,92 Q8,110 19,128" />
+        {/* They sit on the page background, so they take the app's accent color (Ghost.css), not ink. */}
+        <g data-part="listening" className="ge-listening" fill="none" strokeWidth="4.5" strokeLinecap="round" aria-hidden="true">
+          <path d="M29,95 Q19,110 29,125" />
+          <path d="M18,86 Q4,110 18,134" />
         </g>
-        <g data-part="thinking" className="ge-thinking" fill={INK} aria-hidden="true">
-          <circle cx="178" cy="44" r="3.5" />
-          <circle cx="190" cy="34" r="4.5" />
-          <circle cx="204" cy="22" r="5.5" />
+        <g data-part="thinking" className="ge-thinking" aria-hidden="true">
+          <circle cx="178" cy="42" r="4.5" />
+          <circle cx="191" cy="30" r="5.5" />
+          <circle cx="206" cy="16" r="6.5" />
         </g>
       </svg>
     </div>

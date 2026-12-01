@@ -113,6 +113,16 @@
 }
 
 /* Listening and thinking looks (batch 2): opacity fades only, slow and calm; never a flash. */
+/*
+ * The marks sit on the page background (#0b1020 to #14264d), so they use the app's accent:
+ * mint #7ff5d4 or gold #ffd27a, both above 10:1 there (WCAG 1.4.11 asks 3:1).
+ */
+.ge-ghost .ge-listening {
+  stroke: var(--accent, #7ff5d4);
+}
+.ge-ghost .ge-thinking {
+  fill: var(--accent, #7ff5d4);
+}
 .ge-ghost .ge-listening,
 .ge-ghost .ge-thinking {
   opacity: 0;

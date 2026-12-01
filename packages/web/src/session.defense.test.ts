@@ -336,6 +336,7 @@ describe('session runtime: dynamic (ghost-defense-live) sessions', () => {
         await next(s);
       }
       expect(calls.filter((c) => c.task === 'defense-reply')).toHaveLength(2);
+      expect(s.view().defense).toMatchObject({ pinned: true });
     });
     it('a success resets the count: fail, succeed, fail still tries the AI on the fourth turn', async () => {
       let n = 0;
@@ -358,6 +359,64 @@ describe('session runtime: dynamic (ghost-defense-live) sessions', () => {
       await next(s);
       await s.answer('Because of the peak.');
       expect(calls.map((c) => c.task)).toEqual(['defense-questions', 'defense-reply']);
+    });
+  });
+  describe('switching to the offline demo during a long wait (Batch 3, owner decision 2026-11-30)', () => {
+    /** A provider whose requests wait until the test answers them. */
+    function held() {
+      const calls: LLMRequest[] = [];
+      const pending: ((r: LLMResult) => void)[] = [];
+      const provider: LLMProvider = {
+        id: 'proxy',
+        isDemo: false,
+        complete(req) {
+          calls.push(req);
+          return new Promise((resolve) => pending.push(resolve));
+        },
+      };
+      const answerNext = async (value: unknown) => {
+        pending.shift()?.({ ok: true, text: JSON.stringify(value) });
+        await flush();
+        await flush();
+      };
+      return { provider, calls, answerNext };
+    }
+    const fallback = kitMessages.en['defense.fallback'];
+    it('while the questions are prepared: demo questions at once, labeled demo, no fallback line; the late AI answer is ignored and nothing more is sent', async () => {
+      const h = held();
+      const s = setup(h.provider);
+      await s.begin();
+      expect(s.view().state.phase).toBe('preparing');
+      s.handle.switchToDemo();
+      await flush();
+      await flush();
+      expect(s.view().state.phase).toBe('asking');
+      const first = s.view().state.pack.questions[0].prompt.en;
+      expect(first).not.toMatch(/^Why is part/);
+      expect(s.view().defense).toEqual({ mode: 'demo', pinned: true });
+      await h.answerNext(fourQuestions()); // the AI answers late
+      expect(s.view().state.pack.questions[0].prompt.en).toBe(first);
+      await s.answer('Because of the peak.');
+      expect(s.view().state.phase).toBe('feedback');
+      expect(h.calls.map((c) => c.task)).toEqual(['defense-questions']);
+      expect(s.lines.some((l) => l.text === fallback)).toBe(false);
+    });
+    it('while a reply is awaited: the demo rules answer this turn and the rest; the label is mixed', async () => {
+      const h = held();
+      const s = setup(h.provider);
+      await s.begin();
+      await h.answerNext(fourQuestions());
+      await s.answer('Because of the peak.');
+      expect(s.view().state.phase).toBe('evaluating');
+      s.handle.switchToDemo();
+      await flush();
+      await flush();
+      expect(s.view().state.phase).toBe('feedback');
+      expect(s.view().defense).toEqual({ mode: 'mixed', replyFrom: 'demo', pinned: true });
+      expect(s.lines.some((l) => l.text === fallback)).toBe(false);
+      await h.answerNext({ kind: 'acknowledgment', say: ['Too late.'] });
+      expect(s.view().state.reply?.say).not.toContain('Too late.');
+      expect(h.calls.map((c) => c.task)).toEqual(['defense-questions', 'defense-reply']);
     });
   });
   it('is demo, not mixed, when the very first request already fails: nothing came from the AI', async () => {
@@ -618,6 +677,23 @@ describe('session runtime: dynamic (ghost-defense-live) sessions', () => {
       const names = mark.mock.calls.map(([n]) => n);
       expect(names).toEqual(['ghost-defense:reply-requested', 'ghost-defense:first-byte', 'ghost-defense:first-sentence', 'ghost-defense:first-sentence-played']);
       mark.mockRestore();
+    });
+    it('switching to the offline demo before the first sentence stops the stream; the demo rules answer, with no other request (Batch 3)', async () => {
+      const f = streaming();
+      const s = setup(f.provider);
+      await s.begin();
+      await s.answer('Because of the peak.');
+      await f.ctl.push(head('acknowledgment'));
+      s.handle.switchToDemo();
+      await flush();
+      await flush();
+      expect(f.ctl.signal?.aborted).toBe(true);
+      expect(s.view().state.phase).toBe('feedback');
+      expect(s.view().defense).toEqual({ mode: 'mixed', replyFrom: 'demo', pinned: true });
+      expect(s.lines.some((l) => l.text === fallback)).toBe(false);
+      await f.ctl.push('"Late."]}');
+      expect(s.view().state.reply?.say).not.toContain('Late.');
+      expect(f.calls).toEqual(['complete:defense-questions', 'stream:defense-reply']);
     });
   });
 });

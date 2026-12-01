@@ -25,4 +25,7 @@ describe('labelMode (owner decision 2026-11-20)', () => {
     expect(labelMode({ mode: 'ai' })).toBe('ai');
     expect(labelMode(undefined)).toBe('demo');
   });
+  it('once demo is pinned (2 failures, or the user switched), a demo reply is labeled with the session mode: no AI next turn (Batch 3)', () => {
+    expect(labelMode({ mode: 'mixed', replyFrom: 'demo', pinned: true })).toBe('mixed');
+  });
 });

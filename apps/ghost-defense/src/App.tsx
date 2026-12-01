@@ -54,6 +54,7 @@ import { config } from './config';
 import { messages } from './messages';
 import { labelMode, visibleSentences } from './reply-text';
 import { shouldAutoListen } from './turn-taking';
+import { LONG_WAIT_MS, waitLine } from './wait-state';
 import { SAMPLES } from './samples';
 import './App.css';
 
@@ -365,6 +366,19 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
     }
   }, [voiceMode, phase, ghostSpeaking, questionKey, voiceView.availability.available, voiceView.listening, voiceView.error]);
 
+  // Waiting for a request (Batch 3): a calm status line, and after 15 s the choice to keep waiting or
+  // switch to the offline demo. A display timer only: nothing switches by itself.
+  const wait = waitLine(phase);
+  const waitId = wait && `${phase}:${questionKey}`;
+  const [longFor, setLongFor] = useState<string>();
+  const [keptFor, setKeptFor] = useState<string>();
+  useEffect(() => {
+    if (!waitId) return;
+    const timer = setTimeout(() => setLongFor(waitId), LONG_WAIT_MS);
+    return () => clearTimeout(timer);
+  }, [waitId]);
+  const longWait = waitId !== undefined && longFor === waitId && keptFor !== waitId;
+
   const endButton = (
     <button type="button" className="ge-button" onClick={() => dispatch({ type: 'end' })}>
       {k['defense.end']}
@@ -457,7 +471,6 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
             )
           )}
         </div>
-        <p aria-live="polite">{phase === 'evaluating' ? m['status.sending'] : ''}</p>
         <div className="gd-actions">
           {voiceChosen && (
             <button
@@ -518,6 +531,30 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
       </div>
       <ModeLabel locale={locale} mode={labelMode(view.defense)} provider={k['defense.provider.gemini']} />
       {panel}
+      <div className="gd-wait">
+        {/* Always mounted, so each new line is announced (whole lines, polite). */}
+        <div aria-live="polite">
+          {wait && <p>{m[wait]}</p>}
+          {longWait && <p>{m['wait.long']}</p>}
+        </div>
+        {longWait && (
+          <div className="gd-actions">
+            <button
+              type="button"
+              className="ge-button"
+              onClick={() => {
+                setKeptFor(waitId);
+                heading.current?.focus(); // the button goes away; focus stays on this screen
+              }}
+            >
+              {m['wait.keep']}
+            </button>
+            <button type="button" className="ge-button" onClick={handle.switchToDemo}>
+              {m['wait.demo']}
+            </button>
+          </div>
+        )}
+      </div>
       <Transcript lines={transcript} locale={locale} />
       <PrivacyDialog open={readOnlyPrivacy} locale={locale} mode="read-only" onAccept={() => {}} onDismiss={() => setReadOnlyPrivacy(false)} />
     </AppShell>

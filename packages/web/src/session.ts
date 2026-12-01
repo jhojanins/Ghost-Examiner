@@ -95,6 +95,8 @@ export interface SessionView {
     summaryFrom?: 'ai' | 'demo';
     /** Who wrote the reply on screen: one failed turn is demo while the session tries AI again. */
     replyFrom?: 'ai' | 'demo';
+    /** An AI session that now stays on the demo rules: after 2 failures in a row, or the user's switch (Batch 3). */
+    pinned?: true;
   };
 }
 
@@ -103,6 +105,12 @@ export type SessionHandle =
       getSnapshot(): SessionView;
       subscribe(listener: () => void): () => void;
       dispatch(event: SessionEvent): void;
+      /**
+       * The user chose the offline demo during a long wait (Batch 3): the request being awaited is
+       * dropped, the demo rules answer it, and the rest of the session is demo. Not a failure, so no
+       * fallback line. Does nothing in a session without AI.
+       */
+      switchToDemo(): void;
     }
   | { blocked: PackIssue[] }; // strict build with validation errors, or an empty pack (Req 5.5)
 
@@ -205,7 +213,8 @@ export function createSession(deps: SessionDeps): SessionHandle {
   const defenseView = (): SessionView['defense'] => {
     if (!defense) return undefined;
     const mode = used.ai && used.demo ? 'mixed' : used.ai || (!used.demo && !demoPinned) ? 'ai' : 'demo';
-    return { mode, ...(summaryFrom && { summaryFrom }), ...(state.reply && replyFrom && { replyFrom }) };
+    const pinned = demoPinned && !defense.provider.isDemo; // an AI session that won't try AI again
+    return { mode, ...(summaryFrom && { summaryFrom }), ...(state.reply && replyFrom && { replyFrom }), ...(pinned && { pinned }) };
   };
   let view: SessionView = { state, transcript, preview, defense: defenseView() };
   const listeners = new Set<() => void>();
@@ -226,17 +235,30 @@ export function createSession(deps: SessionDeps): SessionHandle {
     if (failures >= PIN_AFTER) demoPinned = true;
   }
 
+  /** Ends the request being awaited when the user switches to the offline demo (Batch 3). */
+  let onSwitch: (() => void) | undefined;
+  function switchToDemo() {
+    if (demoPinned) return;
+    demoPinned = true;
+    onSwitch?.();
+  }
+  /** The provider's answer, or `undefined` once the user switched to the demo while it was awaited. */
+  function untilSwitch<T>(request: Promise<T>): Promise<T | undefined> {
+    const switched = new Promise<undefined>((resolve) => (onSwitch = () => resolve(undefined)));
+    return Promise.race([request, switched]).finally(() => (onSwitch = undefined));
+  }
+
   async function ask<T>(req: LLMRequest, parse: (value: unknown) => Parsed<T>, fallback: T, skipAi = false): Promise<T> {
     if (!demoPinned && !skipAi && defense) {
-      const r = await defense.provider.complete(req).catch(() => ({ ok: false }) as const);
-      const parsed = r.ok ? parse(parseJson(r.text)) : undefined;
+      const r = await untilSwitch(defense.provider.complete(req).catch(() => ({ ok: false }) as const));
+      const parsed = r?.ok ? parse(parseJson(r.text)) : undefined;
       if (parsed?.ok) {
         used.ai = true;
         aiOk();
         if (req.task === 'defense-summary') summaryFrom = 'ai';
         return parsed.value;
       }
-      aiFailed();
+      if (r) aiFailed(); // a switch is the user's choice, not a failure
     }
     used.demo = true;
     lastFrom = 'demo';
@@ -306,7 +328,7 @@ export function createSession(deps: SessionDeps): SessionHandle {
         const r = outcome.kind === 'done' ? outcome.reply : { kind: 'unsupported' as const, say: [m['defense.cantPoint']] };
         return dispatch({ type: 'reply-ready', reply: r });
       }
-      if (outcome.kind === 'demo') aiFailed();
+      if (outcome.kind === 'demo' && !demoPinned) aiFailed(); // pinned here only by a switch: not a failure
       skipAi = outcome.kind === 'demo'; // this turn goes to the demo rules; the next one tries AI again
     }
     let r: DefenseReply = await ask(req, (v) => parseDefenseReply(v, ctx), {
@@ -338,9 +360,11 @@ export function createSession(deps: SessionDeps): SessionHandle {
       const cancelTimer = schedule(() => {
         if (!shown) settle({ kind: 'demo' });
       }, FIRST_SENTENCE_MS);
+      onSwitch = () => !shown && settle({ kind: 'demo' }); // the user chose the demo while waiting (Batch 3)
       function settle(outcome: StreamOutcome) {
         if (settled) return;
         settled = true;
+        onSwitch = undefined;
         cancelTimer();
         abort.abort(); // nothing more is read: stop the request
         resolve(outcome);
@@ -567,5 +591,6 @@ export function createSession(deps: SessionDeps): SessionHandle {
       return () => listeners.delete(listener);
     },
     dispatch: (event) => dispatch(event),
+    switchToDemo,
   };
 }

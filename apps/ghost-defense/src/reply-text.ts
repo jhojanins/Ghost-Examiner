@@ -13,7 +13,8 @@ export function visibleSentences(say: readonly string[], played: number | undefi
  * The mode label for the screen (owner decision 2026-11-20): a reply from the demo rules, while
  * the session will try AI again, is labeled as that one turn; otherwise the session's mode.
  */
-export function labelMode(defense: { mode: 'ai' | 'demo' | 'mixed'; replyFrom?: 'ai' | 'demo' } | undefined): 'ai' | 'demo' | 'mixed' | 'turn-demo' {
+export function labelMode(defense: { mode: 'ai' | 'demo' | 'mixed'; replyFrom?: 'ai' | 'demo'; pinned?: true } | undefined): 'ai' | 'demo' | 'mixed' | 'turn-demo' {
   if (!defense) return 'demo';
-  return defense.replyFrom === 'demo' && defense.mode !== 'demo' ? 'turn-demo' : defense.mode;
+  // Once pinned, no turn tries AI again, so the one-turn label would be wrong (Batch 3).
+  return defense.replyFrom === 'demo' && defense.mode !== 'demo' && !defense.pinned ? 'turn-demo' : defense.mode;
 }

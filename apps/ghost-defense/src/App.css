@@ -47,3 +47,11 @@
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+/* The waiting line and the long-wait choice (Batch 3): in the panel's column, below it. */
+.gd-wait {
+  max-width: 42rem;
+  margin: 0.75rem auto 0;
+}
+.gd-wait p {
+  margin: 0 0 0.5rem;
+}
