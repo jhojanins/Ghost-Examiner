@@ -1,20 +1,49 @@
-/* A quote from the user's file: set apart by a border and a label, not by color alone. --text on --surface is 16.0:1. */
+/* A quote from the user's file: set apart by a border, a quote mark and a label, not by color alone.
+   --text on #0b1020 is 18.1:1, --text-muted 11.6:1. */
 .ge-quote {
-  margin: 0.75rem 0 0;
-}
-.ge-quote-label {
-  color: var(--text-muted);
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.ge-quote-text {
-  margin: 0.25rem 0 0;
-  padding: 0.25rem 0 0.25rem 0.75rem;
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
   border-left: 4px solid var(--accent);
+  border-radius: 0 var(--space-1) var(--space-1) 0;
+  background: var(--bg-start);
+}
+
+.ge-quote-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}
+
+.ge-quote-label {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+/* "·" between the label and the section name, decorative only. */
+.ge-quote-section::before {
+  content: '·' / '';
+  margin-right: var(--space-1);
+}
+
+.ge-quote-text {
+  margin: var(--space-1) 0 0;
+  font-size: 1.0625rem;
   font-style: italic;
+  line-height: 1.6;
   overflow-wrap: anywhere;
 }
-/* The mode label: plain text with a dashed edge, so it reads as a notice, not a control. */
+
+.ge-quote-text::before {
+  content: '“' / '';
+}
+
+.ge-quote-text::after {
+  content: '”' / '';
+}
+
+/* The mode label (ModeLabel): styled as a status chip in AppShell.css; plain notice outside <main>. */
 .ge-mode-label {
   max-width: 42rem;
   margin: 1rem auto 0;

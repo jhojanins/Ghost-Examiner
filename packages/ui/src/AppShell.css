@@ -20,7 +20,8 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem 1.5rem;
-  padding: 1rem 1.5rem;
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid rgb(107 123 163 / 0.45); /* decorative line; the header's controls carry their own edges */
   background: var(--surface);
 }
 
@@ -71,7 +72,7 @@
 .ge-main {
   max-width: 60rem;
   margin: 0 auto;
-  padding: 1.5rem;
+  padding: var(--space-3) var(--space-3) var(--space-6);
 }
 
 /*
@@ -103,5 +104,58 @@
   }
   .ge-main {
     padding: 1rem;
+  }
+}
+
+/*
+ * One card system for every panel in <main> (ghost-visual-polish skill): the same radius,
+ * padding, fill and 1 px edge (3.5:1 on --bg-end, tasks 33b, 35b), in one readable column.
+ * Scoped under .ge-main so it wins over each component's own older panel rules. No entrance
+ * animation on cards: text mid-fade fails contrast and mid-slide moves the layout the e2e tests pin.
+ */
+.ge-main :is(.gd-panel, .gi-card, .ge-confirm, .ge-consent, .ge-feedback, .ge-upload, .ge-preview-panel, .ge-transcript) {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 42rem;
+  margin-inline: auto;
+  padding: var(--space-3);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius);
+  background: var(--card-fill);
+  box-shadow: 0 var(--space-1) var(--space-3) rgb(0 0 0 / 0.25);
+}
+.ge-main :is(.gd-panel, .gi-card, .ge-confirm, .ge-consent, .ge-feedback, .ge-upload, .ge-preview-panel) h2 {
+  font-size: var(--text-title);
+  line-height: 1.25;
+}
+/* Line length for a card's own text only: nested widgets (the voice messages' sizer) set their own widths. */
+.ge-main :is(.gd-panel, .gi-card) > p {
+  max-width: var(--measure);
+}
+/* The ghost is the hero: it fades in once, and the captions sit close under it. */
+.ge-main .ge-ghost-float {
+  animation: ge-fade 240ms ease-out both;
+}
+/* Status chips (AI / Demo / Mixed): a pill with an edge and a text label, never color alone. */
+.ge-main .ge-mode-label {
+  width: fit-content;
+  max-width: min(42rem, 100%);
+  box-sizing: border-box;
+  margin: var(--space-2) auto 0;
+  padding: 0.25rem var(--space-2);
+  border: 1px solid var(--panel-edge);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  text-align: center;
+}
+@media (max-width: 30rem) {
+  .ge-main :is(.gd-panel, .gi-card, .ge-confirm, .ge-consent, .ge-feedback, .ge-upload, .ge-preview-panel, .ge-transcript) {
+    padding: var(--space-2);
+  }
+  .ge-main .ge-mode-label {
+    border-radius: var(--space-1);
+    text-align: left;
   }
 }

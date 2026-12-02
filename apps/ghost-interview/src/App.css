@@ -6,8 +6,9 @@
   align-items: center;
 }
 
+/* The ghost is the hero of every screen (ghost-visual-polish skill). */
 .gi-ghost {
-  width: 150px;
+  width: 180px;
 }
 
 /* Narrow screens (task 19b): a smaller ghost, so the answer field fits at 320x700. */
@@ -20,11 +21,14 @@
 .gi-panel,
 .ge-confirm,
 .ge-feedback {
-  margin: 1.5rem auto 0;
+  margin: var(--space-3) auto 0;
   max-width: 42rem;
 }
 
 .gi-panel h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1.25rem;
+  margin: 0 0 var(--space-1);
+}
+
+.gi-panel > p {
+  margin: 0 0 var(--space-2);
 }

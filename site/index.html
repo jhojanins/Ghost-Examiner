@@ -7,81 +7,214 @@
     <title>Ghost Examiner</title>
     <meta name="description" content="Practice conversations with a calm ghost examiner: a job interview, or a defense of your own work." />
     <!--
-      Landing page (design §6): bilingual, no JavaScript. Colors are the kit tokens
-      (packages/ui/src/tokens.css), copied because this page has no build step.
+      Landing page (design §6, ghost-visual-polish skill): bilingual and works without JavaScript.
+      English shows by default; "Español" (#es) switches with CSS :target. One line of script picks
+      Spanish when the browser asks for it. Colors are the kit tokens (packages/ui/src/tokens.css),
+      copied because this page has no build step. No external fonts or files (privacy).
       Links are relative so the page also works from a sub-path (GitHub Pages mirror).
     -->
+    <script>
+      if (!location.hash && /^es\b/i.test(navigator.language)) location.replace('#es');
+    </script>
     <style>
       :root {
         --bg-start: #0b1020;
         --bg-end: #14264d;
         --surface: #101a36;
+        --surface-top: #131f40;
         --text: #f4f7fb;
         --text-muted: #c3cee4;
-        --accent: #7ff5d4;
-        --accent-defense: #ffd27a;
+        --panel-edge: #6b7ba3;
+        --mint: #7ff5d4;
+        --amber: #ffd27a;
+        --on-accent: #0b1020;
+        --space-1: 0.5rem;
+        --space-2: 1rem;
+        --space-3: 1.5rem;
+        --space-4: 2rem;
+        --space-6: 3rem;
+        --radius: 0.75rem;
         color-scheme: dark;
       }
       html { background: var(--bg-start); }
       body {
         margin: 0;
         min-height: 100vh;
-        background: linear-gradient(180deg, var(--bg-start), var(--bg-end)) fixed;
+        background: radial-gradient(60rem 30rem at 50% 0, #14264d, transparent), linear-gradient(180deg, var(--bg-start), var(--bg-end));
         color: var(--text);
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
         font-size: 1rem;
         line-height: 1.5;
       }
-      main { max-width: 52rem; margin: 0 auto; padding: 2rem 1.5rem 3rem; }
-      h1 { margin: 0 0 0.25rem; font-size: 2rem; }
-      .tagline { margin: 0 0 2rem; color: var(--text-muted); }
-      .languages { display: grid; gap: 1.5rem; }
-      section { padding: 1.25rem 1.5rem; border-radius: 0.75rem; background: var(--surface); }
-      h2 { margin: 0 0 0.75rem; font-size: 1.25rem; }
-      ul { margin: 0; padding-left: 1.25rem; }
-      li + li { margin-top: 0.75rem; }
-      a { color: var(--accent); font-weight: 600; text-underline-offset: 0.2em; }
-      a.defense { color: var(--accent-defense); }
-      footer { margin-top: 2rem; color: var(--text-muted); }
-      :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      /* Language: English unless #es is the target. */
+      .es, body:has(#es:target) .en { display: none; }
+      body:has(#es:target) .es { display: block; }
+      .wrap { box-sizing: border-box; max-width: 60rem; margin: 0 auto; padding: 0 var(--space-3); }
+      header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); padding-block: var(--space-2); }
+      .brand { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+      .langs { display: flex; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+      .langs a {
+        display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--space-2);
+        border: 2px solid var(--panel-edge); border-radius: 999px; color: var(--text); font-weight: 600; text-decoration: none;
+      }
+      /* The shown language is marked by a fill and a bold edge, plus the text itself. */
+      body:not(:has(#es:target)) .langs a[hreflang='en'],
+      body:has(#es:target) .langs a[hreflang='es'] { border-color: var(--text); background: rgb(255 255 255 / 0.1); }
+      .hero { display: grid; justify-items: center; gap: var(--space-2); padding-block: var(--space-4) var(--space-6); text-align: center; }
+      .ghost { width: min(240px, 60vw); height: auto; }
+      h1 { margin: 0; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.2; letter-spacing: -0.02em; }
+      .value { max-width: 40ch; margin: 0; color: var(--text-muted); font-size: 1.25rem; }
+      h2 { margin: 0 0 var(--space-2); font-size: 1.375rem; line-height: 1.25; }
+      .apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+      /* A card is one link target (the heading's link stretches over it). Edge 3.5:1 on --bg-end. */
+      .card {
+        position: relative; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3);
+        border: 1px solid var(--panel-edge); border-top: 4px solid var(--accent); border-radius: var(--radius);
+        background: linear-gradient(180deg, var(--surface-top), var(--surface));
+      }
+      .card h3 { margin: 0; font-size: 1.375rem; }
+      .card p { margin: 0; }
+      .card a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.2em; }
+      .card a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+      .card a:focus-visible { outline: none; }
+      .card:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
+      .card:hover { background: linear-gradient(180deg, #17254b, var(--surface)); }
+      .interview { --accent: var(--mint); }
+      .defense { --accent: var(--amber); }
+      /* Calm chip: an edge and a text label, never color alone. */
+      .chip { align-self: flex-start; margin-top: var(--space-1); padding: 0.125rem 0.75rem; border: 1px solid var(--panel-edge); border-radius: 999px; color: var(--text-muted); font-size: 0.875rem; }
+      section.how { margin-top: var(--space-6); }
+      .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; counter-reset: step; }
+      .steps li { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2); border-radius: var(--radius); background: rgb(16 26 54 / 0.6); counter-increment: step; }
+      .steps li::before {
+        content: counter(step) / ''; flex: none; display: grid; place-items: center; width: 2rem; height: 2rem;
+        border: 2px solid var(--text-muted); border-radius: 50%; font-weight: 700;
+      }
+      .privacy { max-width: 65ch; margin: var(--space-6) auto 0; padding: var(--space-2) var(--space-3); border: 1px dashed var(--panel-edge); border-radius: var(--radius); color: var(--text-muted); font-size: 0.9375rem; }
+      .privacy a, footer a { color: var(--text); font-weight: 600; text-underline-offset: 0.2em; }
+      footer { margin-top: var(--space-4); padding-block: var(--space-3) var(--space-4); border-top: 1px solid rgb(107 123 163 / 0.35); color: var(--text-muted); }
+      footer p { margin: 0; }
+      :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+      /* Staggered reveal: each part rises 8 px in 220 ms; the whole sequence ends under 1 s. */
+      @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
+      .reveal { animation: rise 220ms ease-out both; }
+      .d1 { animation-delay: 80ms; } .d2 { animation-delay: 160ms; } .d3 { animation-delay: 240ms; } .d4 { animation-delay: 320ms; }
+      @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+      @media (max-width: 30rem) {
+        .wrap { padding: 0 var(--space-2); }
+        .hero { padding-block: var(--space-2) var(--space-4); }
+        .value { font-size: 1.125rem; }
+        .card { padding: var(--space-2); }
+      }
     </style>
   </head>
   <body>
-    <main>
-      <h1>Ghost Examiner</h1>
-      <p class="tagline">Practice conversations with a calm ghost examiner. · <span lang="es">Practica conversaciones con un examinador fantasma tranquilo.</span></p>
+    <span id="es"></span>
+    <div class="wrap">
+      <header class="top">
+        <p class="brand" translate="no">Ghost Examiner</p>
+        <ul class="langs" aria-label="Language / Idioma">
+          <li><a href="#en" hreflang="en" lang="en">English</a></li>
+          <li><a href="#es" hreflang="es" lang="es">Español</a></li>
+        </ul>
+      </header>
 
-      <div class="languages">
-        <section aria-labelledby="en-heading">
-          <h2 id="en-heading">English</h2>
-          <ul>
-            <li>
-              <a href="interview/">Ghost Interview</a>: practice a short job interview by voice or typing. Check how your answer was understood, then get keyword-based practice feedback.
-            </li>
-            <li>
-              <a class="defense" href="defense/">Ghost Defense</a>: defend your own thesis or project. The ghost asks about your file and quotes it. Use the offline demo, or an optional AI mode that asks for your consent first.
-            </li>
-          </ul>
-          <p>Demo mode runs in your browser and sends nothing. In Ghost Defense's AI mode, parts of your file and your confirmed answers go to Google Gemini through our server; on its free tier, human reviewers may read them. Voice answers may go to your browser's maker. Do not enter personal or sensitive data. <a href="https://github.com/jhojanins/Ghost-Examiner#accessibility-and-privacy">Privacy details</a></p>
-        </section>
-
-        <section lang="es" aria-labelledby="es-heading">
-          <h2 id="es-heading">Español</h2>
-          <ul>
-            <li>
-              <a href="interview/">Entrevista fantasma</a>: practica una entrevista de trabajo corta, por voz o escribiendo. Revisa cómo se entendió tu respuesta y recibe comentarios de práctica basados en palabras clave.
-            </li>
-            <li>
-              <a class="defense" href="defense/">Defensa fantasma</a>: defiende tu propia tesis o proyecto. El fantasma te pregunta sobre tu archivo y lo cita. Usa la demo sin conexión o un modo con IA opcional que primero te pide tu consentimiento.
-            </li>
-          </ul>
-          <p>El modo demo funciona en tu navegador y no envía nada. En el modo con IA de la Defensa fantasma, partes de tu archivo y tus respuestas confirmadas van a Google Gemini a través de nuestro servidor; en su nivel gratuito, personas que lo revisan pueden leerlas. Las respuestas por voz pueden ir a la empresa de tu navegador. No escribas datos personales ni sensibles. <a href="https://github.com/jhojanins/Ghost-Examiner#accessibility-and-privacy">Detalles de privacidad</a></p>
-        </section>
+      <div class="hero">
+        <!-- The examiner, drawn as in the apps (packages/ui/src/Ghost.tsx), still. Decorative here. -->
+        <svg class="ghost reveal" viewBox="0 0 240 280" aria-hidden="true" focusable="false">
+          <defs>
+            <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#ffffff" />
+              <stop offset="0.6" stop-color="#e3fbf4" />
+              <stop offset="1" stop-color="#a9e8d6" />
+            </linearGradient>
+          </defs>
+          <path fill="url(#body)" d="M38,250 L38,116 C38,66 76,36 120,36 C164,36 202,66 202,116 L202,250 Q175,276 147,250 Q120,276 93,250 Q65,276 38,250 Z" />
+          <g stroke="#0b1020" stroke-width="4" stroke-linecap="round"><path d="M83,76 L107,76" /><path d="M133,76 L157,76" /></g>
+          <ellipse cx="95" cy="108" rx="6" ry="8" fill="#0b1020" />
+          <ellipse cx="145" cy="108" rx="6" ry="8" fill="#0b1020" />
+          <g fill="none" stroke-linecap="round">
+            <g stroke="#0b1020" stroke-width="8"><circle cx="95" cy="108" r="19" /><circle cx="145" cy="108" r="19" /><path d="M114,106 Q120,100 126,106" /><path d="M76,104 L58,98" /><path d="M164,104 L182,98" /></g>
+            <g stroke="#e8a13a" stroke-width="4"><circle cx="95" cy="108" r="19" /><circle cx="145" cy="108" r="19" /><path d="M114,106 Q120,100 126,106" /><path d="M76,104 L58,98" /><path d="M164,104 L182,98" /></g>
+          </g>
+          <path d="M107,150 Q120,147.5 133,150" fill="none" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" />
+          <g fill="#e8892f" stroke="#0b1020" stroke-width="2" stroke-linejoin="round">
+            <path d="M120,182 L96,170 L96,194 Z" /><path d="M120,182 L144,170 L144,194 Z" /><rect x="113" y="175" width="14" height="14" rx="3" />
+          </g>
+          <g transform="rotate(-6 186 188)" stroke="#0b1020" stroke-linejoin="round">
+            <rect x="158" y="150" width="56" height="76" rx="5" fill="#a9e8d6" stroke-width="2" />
+            <rect x="164" y="160" width="44" height="60" rx="2" fill="#ffffff" stroke-width="1" />
+            <path d="M170,174 H202 M170,184 H202 M170,194 H196 M170,204 H200" fill="none" stroke-width="1.2" />
+            <rect x="176" y="144" width="20" height="10" rx="2" fill="#e8a13a" stroke-width="2" />
+          </g>
+          <g fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round">
+            <path d="M150,212 C150,203 160,200 168,204 L174,208 C177,211 175,216 171,216 L170,222 C162,226 150,222 150,212 Z" />
+            <path d="M166,207 C170,203 176,205 175,210" fill="none" />
+            <path d="M206,160 C214,158 220,166 218,176 C217,184 210,188 205,184 L203,176 C201,170 201,162 206,160 Z" />
+          </g>
+        </svg>
+        <h1 class="reveal d1" translate="no">Ghost Examiner</h1>
+        <p class="value reveal d2 en">Practice a conversation with a calm ghost examiner, at your own pace.</p>
+        <p class="value reveal d2 es" lang="es">Practica una conversación con un examinador fantasma tranquilo, a tu ritmo.</p>
       </div>
 
-      <footer>
-        <p>Open source (MIT): <a href="https://github.com/jhojanins/Ghost-Examiner">source code on GitHub</a> · <span lang="es"><a href="https://github.com/jhojanins/Ghost-Examiner">código fuente en GitHub</a></span></p>
-      </footer>
-    </main>
+      <main>
+      <div class="en">
+        <h2 class="reveal d2">Choose a practice</h2>
+        <ul class="apps">
+          <li class="card interview reveal d3">
+            <h3><a href="interview/">Ghost Interview</a></h3>
+            <p>Practice a short job interview by voice or typing. Check how your answer was understood, then get keyword-based practice feedback.</p>
+            <span class="chip">Offline demo</span>
+          </li>
+          <li class="card defense reveal d3">
+            <h3><a href="defense/">Ghost Defense</a></h3>
+            <p>Defend your own thesis or project. The ghost asks about your file and quotes it back to you.</p>
+            <span class="chip">Offline demo or AI, with your consent</span>
+          </li>
+        </ul>
+        <section class="how reveal d4" aria-labelledby="how-en">
+          <h2 id="how-en">How it works</h2>
+          <ol class="steps">
+            <li>Pick a practice and a language.</li>
+            <li>The ghost asks one question at a time. Answer by voice or typing, with no time limit.</li>
+            <li>Check how your answer was understood, then read the practice feedback.</li>
+          </ol>
+        </section>
+        <p class="privacy reveal d4">Demo mode runs in your browser and sends nothing. In Ghost Defense's AI mode, parts of your file and your confirmed answers go to Google Gemini through our server; on its free tier, human reviewers may read them. Voice answers may go to your browser's maker. Do not enter personal or sensitive data. <a href="https://github.com/jhojanins/Ghost-Examiner#accessibility-and-privacy">Privacy details</a></p>
+        <footer>
+          <p>Open source (MIT): <a href="https://github.com/jhojanins/Ghost-Examiner">source code on GitHub</a>. Practice feedback only, never a hiring or grading decision.</p>
+        </footer>
+      </div>
+
+      <div class="es" lang="es">
+        <h2 class="reveal d2">Elige una práctica</h2>
+        <ul class="apps">
+          <li class="card interview reveal d3">
+            <h3><a href="interview/">Entrevista fantasma</a></h3>
+            <p>Practica una entrevista de trabajo corta, por voz o escribiendo. Revisa cómo se entendió tu respuesta y recibe comentarios de práctica basados en palabras clave.</p>
+            <span class="chip">Demo sin conexión</span>
+          </li>
+          <li class="card defense reveal d3">
+            <h3><a href="defense/">Defensa fantasma</a></h3>
+            <p>Defiende tu propia tesis o proyecto. El fantasma te pregunta sobre tu archivo y te lo cita.</p>
+            <span class="chip">Demo sin conexión o IA, con tu consentimiento</span>
+          </li>
+        </ul>
+        <section class="how reveal d4" aria-labelledby="how-es">
+          <h2 id="how-es">Cómo funciona</h2>
+          <ol class="steps">
+            <li>Elige una práctica y un idioma.</li>
+            <li>El fantasma hace una pregunta a la vez. Responde por voz o escribiendo, sin límite de tiempo.</li>
+            <li>Revisa cómo se entendió tu respuesta y lee los comentarios de práctica.</li>
+          </ol>
+        </section>
+        <p class="privacy reveal d4">El modo demo funciona en tu navegador y no envía nada. En el modo con IA de la Defensa fantasma, partes de tu archivo y tus respuestas confirmadas van a Google Gemini a través de nuestro servidor; en su nivel gratuito, personas que lo revisan pueden leerlas. Las respuestas por voz pueden ir a la empresa de tu navegador. No escribas datos personales ni sensibles. <a href="https://github.com/jhojanins/Ghost-Examiner#accessibility-and-privacy">Detalles de privacidad</a></p>
+        <footer>
+          <p>Código abierto (MIT): <a href="https://github.com/jhojanins/Ghost-Examiner">código fuente en GitHub</a>. Solo comentarios de práctica, nunca una decisión de contratación ni una nota.</p>
+        </footer>
+      </div>
+      </main>
+    </div>
   </body>
 </html>

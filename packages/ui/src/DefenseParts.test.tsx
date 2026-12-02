@@ -44,6 +44,17 @@ describe('QuoteBlock', () => {
     expect(quote.tagName).toBe('BLOCKQUOTE');
     expect(quote.getAttribute('lang')).toBe('en');
   });
+  it('names the section the quote is from, when the file has one, without changing the figure name', () => {
+    const { rerender } = render(<QuoteBlock locale="en" quote="We chose a queue." lang="en" section="Our design" />);
+    const figure = screen.getByRole('figure', { name: 'From your file' });
+    const name = within(figure).getByText('Our design');
+    expect(name.parentElement?.textContent).toBe('Section: Our design');
+    rerender(<QuoteBlock locale="es" quote="We chose a queue." lang="en" section="Our design" />);
+    expect(screen.getByText('Our design').parentElement?.textContent).toBe('Sección: Our design');
+    expect(screen.getByText('Our design').getAttribute('lang')).toBe('en'); // the file's language
+    rerender(<QuoteBlock locale="en" quote="We chose a queue." lang="en" />);
+    expect(screen.queryByText(/Section:/)).toBeNull();
+  });
 });
 
 describe('InlineConfirm: Keep talking (owner decision 2026-11-20)', () => {

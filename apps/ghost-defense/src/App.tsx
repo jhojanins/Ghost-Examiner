@@ -71,6 +71,8 @@ interface Run {
   id: number; // a new id per session, so "Start again" mounts a fresh screen
   handle: Running;
   keyboard: KeyboardAdapter;
+  /** Excerpt id → its section heading, to name the section next to a quote (Batch 4). */
+  headings: ReadonlyMap<string, string>;
 }
 type Step =
   | { name: 'intro' } // until the privacy notice is accepted
@@ -120,6 +122,8 @@ function packFor(count: number): QuestionPack {
  */
 function startRun(doc: Doc, locale: Locale, id: number, unavailable: readonly InputMethodId[], mode: Mode): Run {
   const keyboard = createKeyboardAdapter();
+  const excerpts = splitExcerpts(doc.text, { maxChars: EXCERPT_CHARS });
+  const headings = new Map(excerpts.flatMap((e) => (e.heading ? [[e.id, e.heading] as const] : [])));
   const provider = mode === 'ai' ? createProxyProvider() : createDemoProvider();
   const handle = createSession({
     pack: packFor(doc.count),
@@ -129,12 +133,12 @@ function startRun(doc: Doc, locale: Locale, id: number, unavailable: readonly In
     evaluator: createLlmEvaluator(createDemoProvider()), // required by SessionDeps; dynamic sessions reply through `defense`
     speech,
     locale,
-    defense: { provider, excerpts: splitExcerpts(doc.text, { maxChars: EXCERPT_CHARS }), fileLang: doc.fileLang },
+    defense: { provider, excerpts, fileLang: doc.fileLang },
   });
   if ('blocked' in handle) throw new Error('The ghost-defense pack failed validation.');
   handle.dispatch({ type: 'start' });
   handle.dispatch({ type: 'privacy-accepted' });
-  return { id, handle, keyboard };
+  return { id, handle, keyboard, headings };
 }
 
 export function App() {
@@ -208,23 +212,26 @@ export function App() {
       <section className="gd-panel" aria-labelledby={introHeadingId}>
         <h2 id={introHeadingId}>{m['intro.heading']}</h2>
         <p>{m['intro.text']}</p>
-        <div className="gd-actions">
-          {/* Two equal choices: the same class, neither preselected. */}
+        <ul className="gd-choices">
+          {/* Two equal choices: the same class, neither preselected. The button's name stays its label. */}
           {([true, false] as const).map((voiced) => (
-            <button
-              key={String(voiced)}
-              type="button"
-              className="ge-button"
-              onClick={() => {
-                setVoiceChosen(voiced);
-                setVoiceMode(voiced);
-                setConsentOpen(true);
-              }}
-            >
-              {m[voiced ? 'intro.voice' : 'intro.type']}
-            </button>
+            <li key={String(voiced)} className="gd-choice">
+              <button
+                type="button"
+                className="ge-button"
+                aria-describedby={`${introHeadingId}-${voiced ? 'voice' : 'type'}`}
+                onClick={() => {
+                  setVoiceChosen(voiced);
+                  setVoiceMode(voiced);
+                  setConsentOpen(true);
+                }}
+              >
+                {m[voiced ? 'intro.voice' : 'intro.type']}
+              </button>
+              <p id={`${introHeadingId}-${voiced ? 'voice' : 'type'}`}>{m[voiced ? 'intro.voice.detail' : 'intro.type.detail']}</p>
+            </li>
           ))}
-        </div>
+        </ul>
       </section>
     );
   } else if (step.name === 'upload') {
@@ -305,7 +312,7 @@ interface SessionProps {
 
 /** One defense session: questions with their quotes, inline confirmation, replies, the summary (design §6). */
 function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voiceMode, onVoiceMode, onLocale, onAgain, onNew }: SessionProps) {
-  const { handle, keyboard } = run;
+  const { handle, keyboard, headings } = run;
   const { view, dispatch } = useSession(handle);
   const { state, line, transcript } = view;
   const voiceView = useStore(voice);
@@ -409,7 +416,7 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
         {visibleSentences(reply.say, view.replyPlayed, sound).map((text, i) => (
           <p key={i}>{text}</p>
         ))}
-        {reply.quote && <QuoteBlock locale={locale} quote={reply.quote} lang={fileLang} />}
+        {reply.quote && <QuoteBlock locale={locale} quote={reply.quote} lang={fileLang} section={reply.excerptId && headings.get(reply.excerptId)} />}
         <div className="gd-actions">
           {/* While a streamed reply still arrives, Continue waits for it (task 23); End always works. */}
           {!state.replyStreaming && (
@@ -432,7 +439,7 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
           {title}
         </h2>
         <p>{question.prompt[locale]}</p>
-        {question.source && <QuoteBlock locale={locale} quote={question.source.quote} lang={fileLang} />}
+        {question.source && <QuoteBlock locale={locale} quote={question.source.quote} lang={fileLang} section={headings.get(question.source.excerptId)} />}
         <div ref={answerArea}>
           {phase === 'confirming' && state.candidate ? (
             <InlineConfirm

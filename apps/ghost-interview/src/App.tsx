@@ -211,7 +211,7 @@ function Session({ handle, keyboard, demo, motionPaused, onMotionChange, onResta
   let panel;
   if (phase === 'intro' || phase === 'privacy') {
     panel = (
-      <section className="gi-panel" aria-labelledby={introHeadingId}>
+      <section className="gi-panel gi-card" aria-labelledby={introHeadingId}>
         <h2 id={introHeadingId}>{m['intro.heading']}</h2>
         <p>{m['intro.text']}</p>
         <button
@@ -225,7 +225,7 @@ function Session({ handle, keyboard, demo, motionPaused, onMotionChange, onResta
     );
   } else if (phase === 'asking' || phase === 'answering') {
     panel = (
-      <div ref={answerArea} className="gi-panel">
+      <div ref={answerArea} className="gi-panel gi-card">
         <KeyboardInput locale={locale} onSubmit={keyboard.submit} draft={state.draft} />
         <VoiceInput
           locale={locale}
@@ -253,7 +253,7 @@ function Session({ handle, keyboard, demo, motionPaused, onMotionChange, onResta
     );
   } else if (phase === 'summary') {
     panel = (
-      <section className="gi-panel" aria-labelledby={summaryHeadingId}>
+      <section className="gi-panel gi-card" aria-labelledby={summaryHeadingId}>
         <h2 id={summaryHeadingId} ref={summaryHeading} tabIndex={-1}>
           {m['summary.heading']}
         </h2>
