@@ -5,15 +5,17 @@ description: Visual design rules for Ghost Examiner (landing page, ghost-defense
 
 # Ghost visual polish
 
-## Mood
-- Calm, slightly serious, uncanny but never scary.
-- Dark, quiet background. ONE accent per app: mint `#7ff5d4` for Interview, amber `#ffd27a` for Defense. The landing page uses each accent only on its own app card.
-- The ghost is the hero. Everything else supports it: no competing illustrations or loud decoration.
+## Art direction (v2): a quiet candle-lit examination room at night
+- Deep ink-blue background (`--bg-start` to `--bg-end`), a very soft radial glow behind the ghost, a faint fog/noise texture in CSS only (tiny inline SVG data URI or gradients; no external files).
+- Calm, slightly serious, uncanny but never scary. The ghost is the hero; everything else supports it.
+- ONE accent per app: mint `#7ff5d4` for Interview, amber `#ffd27a` for Defense. Use it sparingly: the primary action, chips, focus, and thin 1 px borders at low opacity. The landing uses each accent only on its own app card.
+- Primary cards get a subtle inner glow (inset shadow in the accent at very low opacity).
 
 ## Type
 - One system font stack (`system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif`). No external fonts, no CDN (privacy: no third-party requests).
-- Scale (tokens in `packages/ui/src/tokens.css`): display `clamp(2rem, 6vw, 3rem)`, title `1.375rem`, body `1rem`, caption `0.875rem` (never below; captions of the ghost keep their own size).
-- Line height 1.5 for body, 1.2 for display. Text columns at most ~65ch.
+- Headlines: large, tight, confident: weight 650 to 700, letter-spacing -0.01em, line height 1.15 to 1.25. Display `clamp(2.25rem, 7vw, 3.5rem)`, title `1.375rem` to `1.5rem`.
+- Body 17 to 18 px (`1.0625rem` to `1.125rem`), line height 1.6; caption `0.875rem`. Text columns at most ~65ch.
+- One hero idea per screen; strong hierarchy, generous whitespace.
 
 ## Space and layout
 - 8 px grid: spacing tokens `--space-1` (8 px) to `--space-6` (48 px). Half steps (4 px) only inside controls.
@@ -24,7 +26,7 @@ description: Visual design rules for Ghost Examiner (landing page, ghost-defense
 ## Components
 - Buttons: primary (accent fill), secondary (accent border, the default `ge-button`), quiet (`ge-button--quiet`, no border, underlined on hover). All >= 44 px tall, >= 24 px targets everywhere.
 - Focus ring: 3 px accent outline with 2 px offset; >= 3:1 against every background it can sit on.
-- Cards: `--surface` fill with a subtle top gradient, 1 px `--panel-edge` border (>= 3:1 on the page, checked by `edge-contrast.ts`).
+- Cards: `--surface` fill with a subtle top gradient, 1 px `--panel-edge` border (>= 3:1 on the page, checked by `edge-contrast.ts`), a soft shadow, and a lift on hover/focus (translateY(-2px), under 150 ms, off with reduced motion). An accent border at low opacity may sit on top, never in place of the 3:1 edge.
 - Status chips (AI / Demo / Mixed, Preview): a pill with a border and a text label. Never color alone, never red, never blinking.
 
 ## Motion
@@ -42,5 +44,6 @@ description: Visual design rules for Ghost Examiner (landing page, ghost-defense
 - Existing e2e axe runs stay green; no test ids or roles change for styling.
 
 ## Check
+- Self-critique loop, at most 3 rounds: Playwright screenshots at 360, 768 and 1280 px of each changed screen, defects listed against the batch rubric, fixed, repeated.
 - Playwright screenshots at 360, 768 and 1280 px of each changed screen. Look for overflow, crowding, focus rings cut off, and contrast over gradients.
 - Before/after shots of the main screens go in `docs/screenshots/`.
