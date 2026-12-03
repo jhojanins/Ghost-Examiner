@@ -34,12 +34,26 @@ export function speechLang(locale: Locale, preferred: readonly string[]): string
 /** Plain code-unit order, so the result never depends on the runtime's locale. */
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
+/** Names or flags of voices that sound natural: macOS Enhanced/Premium, Edge Natural, neural, Google (local on Android). */
+const NATURAL = /\b(natural|neural|premium|enhanced|google)\b/i;
+/**
+ * Known robotic voices: eSpeak, macOS novelty voices, and the macOS Eloquence voices (each name
+ * whole, so "Fredrik" or "Albertina" are not caught).
+ */
+const ROBOTIC =
+  /^(?:espeak\b.*|(?:fred|albert|zarvox|trinoids|bad news|good news|bahh|bells|boing|bubbles|cellos|jester|organ|superstar|whisper|wobble|junior|ralph|kathy|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)(?:\s*\(.*\))?)$/i;
+/** How natural a voice sounds, from its name: 0 natural, 1 ordinary, 2 robotic (voice mini-batch). */
+export function voiceQuality(name: string): 0 | 1 | 2 {
+  const n = name.trim();
+  if (ROBOTIC.test(n)) return 2;
+  return NATURAL.test(n) ? 0 : 1;
+}
 /**
  * The ghost's voice for `locale` (spec b design §2.2, Req 1.3), or undefined when there is none.
  * Only local voices (`localService`) of that language qualify, so the line's text is spoken on the
- * device. Ranking: the voice whose tag equals the first preferred tag of that language, then the
- * browser's default voice, then name, then tag. That is a total order, so the input order never
- * changes the result (P10).
+ * device. Ranking: the most natural (`voiceQuality`), then the voice whose tag equals the first
+ * preferred tag of that language, then the browser's default voice, then name, then tag. That is
+ * a total order, so the input order never changes the result (P10).
  */
 export function pickVoice(voices: readonly VoiceInfo[], locale: Locale, preferred: readonly string[]): VoiceInfo | undefined {
   const wanted = preferred.map(normalize).find((tag) => primary(tag) === locale);
@@ -48,6 +62,7 @@ export function pickVoice(voices: readonly VoiceInfo[], locale: Locale, preferre
     .filter((v) => v.localService && primary(v.lang) === locale)
     .sort(
       (a, b) =>
+        voiceQuality(a.name) - voiceQuality(b.name) ||
         rank(a) - rank(b) ||
         Number(b.isDefault) - Number(a.isDefault) ||
         compare(a.name, b.name) ||

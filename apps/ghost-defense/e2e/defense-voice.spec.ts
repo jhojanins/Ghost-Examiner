@@ -1,3 +1,4 @@
+import { cleanForSpeech, speechSegments } from '@ghost-examiner/core';
 import { expect, test, type Page } from '@playwright/test';
 import { installFakeRecognition, recognitionLog, type FakeRecognitionVariant } from '@ghost-examiner/web/testing/speech-recognition';
 import { installFakeSpeech } from '@ghost-examiner/web/testing/speech-synthesis';
@@ -9,7 +10,20 @@ import { guardNetwork, h2, matrix, tabTo, watchErrors } from './helpers';
  * question has been spoken, never while the ghost speaks, and only in Voice conversation; there is
  * no auto-send: the user presses "I'm done", then Send. Errors fall back to the typed field.
  */
-const endLine = (page: Page) => page.evaluate(() => window.__fakeSpeech!.control.end());
+/**
+ * Ends the line on screen. The ghost speaks a line in parts (one per sentence or quote, voice
+ * mini-batch), so each part is ended in turn, once the app has handed it to the synth.
+ */
+async function endLine(page: Page) {
+  const words = await page.locator('.ge-captions .ge-caption-word').evaluateAll((els) => els.map((e) => e.getAttribute('data-text') ?? ''));
+  const parts = speechSegments(cleanForSpeech(words.join(' '))).length;
+  const spoken = () => page.evaluate(() => window.__fakeSpeech!.log.filter((e) => e.type === 'speak').length);
+  const first = await spoken();
+  for (let i = 0; i < parts; i++) {
+    await expect.poll(spoken).toBeGreaterThanOrEqual(first + i); // the part was handed to the synth
+    await page.evaluate(() => window.__fakeSpeech!.control.end());
+  }
+}
 const starts = async (page: Page) => (await recognitionLog(page)).filter((e) => e.type === 'start').length;
 const status = (page: Page) => page.locator('.ge-voice-status');
 

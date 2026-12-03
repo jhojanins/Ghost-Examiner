@@ -1,4 +1,14 @@
-import { pickVoice, resync, wordIndexAt, type Clock, type Locale, type Timeline, type VoiceInfo } from '@ghost-examiner/core';
+import {
+  cleanForSpeech,
+  pickVoice,
+  resync,
+  speechSegments,
+  wordIndexAt,
+  type Clock,
+  type Locale,
+  type Timeline,
+  type VoiceInfo,
+} from '@ghost-examiner/core';
 import type { Playback, SpeechOutput } from './silent-output';
 
 /**
@@ -6,7 +16,7 @@ import type { Playback, SpeechOutput } from './silent-output';
  * tests can pass fakes (spec b design §3.2). They reuse the DOM shapes, so the real objects fit
  * with no cast (checked by a type test).
  */
-export type UtteranceLike = Pick<SpeechSynthesisUtterance, 'lang' | 'voice' | 'rate' | 'onstart' | 'onend' | 'onerror' | 'onboundary'>;
+export type UtteranceLike = Pick<SpeechSynthesisUtterance, 'lang' | 'voice' | 'rate' | 'pitch' | 'onstart' | 'onend' | 'onerror' | 'onboundary'>;
 export type UtteranceCtor = new (text: string) => UtteranceLike;
 export interface SynthLike {
   speak(utterance: UtteranceLike): void;
@@ -48,6 +58,9 @@ const VOICES_GRACE_MS = 2000;
 const START_TIMEOUT_MS = 2000;
 /** A started line with no `end` by origin + max(2 × duration, duration + 5 s) counts as failed (task 13b). */
 const endDeadline = (duration: number) => Math.max(2 * duration, duration + 5000);
+/** A calm pace (voice mini-batch): a touch slower than the voice's default, natural pitch. */
+const RATE = 0.95;
+const PITCH = 1;
 
 /** One line: spoken aloud, or played on the clock (muted) like SilentOutput. */
 interface Line {
@@ -59,6 +72,7 @@ interface Line {
   settled: boolean; // `done` resolved
   finish: () => void;
   timer?: ReturnType<typeof setTimeout>; // one at a time: start timeout, end watchdog, or the clock end
+  pause?: ReturnType<typeof setTimeout>; // the silence before the next part (voice mini-batch)
   /**
    * Held only to keep the utterance alive while it speaks: some Chrome versions have been reported
    * to garbage-collect an utterance mid-speech and then never fire its `end` event (task 13b).
@@ -125,6 +139,7 @@ export function createWebSpeechOutput(deps: WebSpeechDeps): VoiceOutput {
     if (line.settled) return;
     line.settled = true;
     clearTimeout(line.timer);
+    clearTimeout(line.pause);
     if (current === line) current = undefined;
     line.finish();
   }
@@ -148,6 +163,7 @@ export function createWebSpeechOutput(deps: WebSpeechDeps): VoiceOutput {
    */
   function mute(line: Line) {
     line.audio = false;
+    clearTimeout(line.pause);
     if (!line.started) line.anchor = clock.now();
     runOnClock(line);
     api?.synth.cancel();
@@ -167,42 +183,63 @@ export function createWebSpeechOutput(deps: WebSpeechDeps): VoiceOutput {
     line.timer = setTimeout(() => fail(line), Math.max(0, line.anchor + endDeadline(line.timeline.duration) - clock.now()));
   }
 
+  /**
+   * Speaks the line in parts (voice mini-batch): each sentence or quote is its own utterance, with
+   * a short silence between them, and Markdown and symbols blanked out. Cleaning keeps every
+   * offset, so a part's boundary `charIndex` plus its start is an offset in the line's text.
+   */
   function speakAloud(line: Line, voice: SpeechSynthesisVoice, { synth, Utterance }: NonNullable<typeof api>) {
     line.audio = true;
     line.anchor = Infinity;
-    line.timer = setTimeout(() => fail(line), START_TIMEOUT_MS); // replaced on start; cleared by mute or settle
-    const utterance = new Utterance(line.text);
-    line.utterance = utterance;
-    utterance.voice = voice;
-    utterance.lang = voice.lang;
-    utterance.rate = 1;
-    utterance.onstart = () => {
-      if (!live(line)) return;
-      line.started = true;
-      line.anchor = clock.now();
-      watch(line); // replaces the start timeout
-    };
-    // Our own cancel() never reaches here (the line is settled or muted first), so an
-    // "interrupted" or "canceled" error comes from outside: go on muted, but keep sound on.
-    utterance.onerror = (e) => {
-      if (!live(line)) return;
-      if (e.error === 'interrupted' || e.error === 'canceled') mute(line);
-      else fail(line);
-    };
-    // Req 3.2: shift the origin so the reported word is current. Without boundary events
-    // (many network voices) the origin stays at `start` and the estimate drives the mouth (Req 3.4).
-    utterance.onboundary = (e) => {
-      if (!live(line) || !line.started || e.name !== 'word') return;
+    const clean = cleanForSpeech(line.text);
+    const parts = speechSegments(clean);
+    const firstWord = (offset: number) => wordIndexAt(line.text, offset);
+    /** The reported word is current: shift the origin (Req 3.2), and the deadline with it. */
+    const syncTo = (word: number) => {
       const now = clock.now();
-      line.anchor = now - resync(line.timeline, now - line.anchor, wordIndexAt(line.text, e.charIndex));
-      watch(line); // the deadline follows the origin
+      line.anchor = now - resync(line.timeline, now - line.anchor, word);
+      watch(line);
     };
-    utterance.onend = () => {
-      if (live(line)) settle(line);
+    const speakPart = (index: number) => {
+      const part = parts[index];
+      clearTimeout(line.timer); // the previous part's end watchdog: the start timeout takes over
+      line.timer = setTimeout(() => fail(line), START_TIMEOUT_MS); // replaced on start; cleared by mute or settle
+      const utterance = new Utterance(clean.slice(part.start, part.end));
+      line.utterance = utterance;
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.rate = RATE;
+      utterance.pitch = PITCH;
+      utterance.onstart = () => {
+        if (!live(line) || line.utterance !== utterance) return;
+        if (line.started) return syncTo(firstWord(part.start + (/\S/.exec(clean.slice(part.start))?.index ?? 0)));
+        line.started = true;
+        line.anchor = clock.now();
+        watch(line); // replaces the start timeout
+      };
+      // Our own cancel() never reaches here (the line is settled or muted first), so an
+      // "interrupted" or "canceled" error comes from outside: go on muted, but keep sound on.
+      utterance.onerror = (e) => {
+        if (!live(line) || line.utterance !== utterance) return;
+        if (e.error === 'interrupted' || e.error === 'canceled') mute(line);
+        else fail(line);
+      };
+      // Without boundary events (many network voices) the origin stays and the estimate drives the mouth (Req 3.4).
+      utterance.onboundary = (e) => {
+        if (!live(line) || line.utterance !== utterance || !line.started || e.name !== 'word') return;
+        syncTo(wordIndexAt(line.text, part.start + e.charIndex));
+      };
+      utterance.onend = () => {
+        if (!live(line) || line.utterance !== utterance) return;
+        if (index === parts.length - 1) return settle(line);
+        line.pause = setTimeout(() => {
+          if (live(line)) speakPart(index + 1);
+        }, part.pauseAfter);
+      };
+      synth.speak(utterance);
     };
-    synth.speak(utterance);
+    speakPart(0);
   }
-
   function cancel() {
     const line = current;
     if (!line) return;

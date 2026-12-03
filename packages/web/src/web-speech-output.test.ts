@@ -1,4 +1,4 @@
-import { buildTimeline, wordAt } from '@ghost-examiner/core';
+import { buildTimeline, QUOTE_PAUSE_MS, SENTENCE_PAUSE_MS, wordAt } from '@ghost-examiner/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createWebSpeechOutput, type SynthLike, type UtteranceCtor, type UtteranceLike } from './web-speech-output';
 
@@ -26,6 +26,7 @@ function fakes(initialVoices: SpeechSynthesisVoice[] = [alex]) {
     lang = '';
     voice: SpeechSynthesisVoice | null = null;
     rate = 1;
+    pitch = 1;
     onstart: UtteranceLike['onstart'] = null;
     onend: UtteranceLike['onend'] = null;
     onerror: UtteranceLike['onerror'] = null;
@@ -191,14 +192,20 @@ function unlocked(voices?: SpeechSynthesisVoice[], languages: readonly string[] 
 const spanish = { text: 'Cuéntame más.', locale: 'es' as const, timeline: buildTimeline('Cuéntame más.', 'es') };
 
 describe('createWebSpeechOutput: voice choice and audio playback', () => {
-  it('speaks with the pickVoice voice for the line language, its lang and rate 1', () => {
+  it('speaks with the pickVoice voice for the line language, its lang, rate 0.95 and pitch 1', () => {
     const { output, utterances } = unlocked([network, alex, daniel, paulina, monica], ['en-GB', 'es-MX']);
     output.speak(line);
     output.speak(spanish);
-    expect(utterances.map((u) => [u.text, u.voice?.name, u.lang, u.rate])).toEqual([
-      [text, 'Daniel', 'en-GB', 1], // the preferred region; the network default is never used
-      ['Cuéntame más.', 'Paulina', 'es-MX', 1], // the preferred region beats the default voice
+    expect(utterances.map((u) => [u.text, u.voice?.name, u.lang, u.rate, u.pitch])).toEqual([
+      [text, 'Daniel', 'en-GB', 0.95, 1], // the preferred region; the network default is never used
+      ['Cuéntame más.', 'Paulina', 'es-MX', 0.95, 1], // the preferred region beats the default voice
     ]);
+  });
+
+  it('prefers an enhanced local voice over the plain one (voice mini-batch)', () => {
+    const { output, utterances } = unlocked([alex, voice('Samantha (Enhanced)', 'en-US'), voice('Fred', 'en-US', true, true)]);
+    output.speak(line);
+    expect(utterances[0].voice?.name).toBe('Samantha (Enhanced)');
   });
 
   it('origin() is Infinity until the start event, then the start time; done resolves on end', async () => {
@@ -620,5 +627,87 @@ describe('createWebSpeechOutput: setLocale (task 19, open point from task 11)', 
     output.setLocale('es');
     expect(playback.audible()).toBe(true);
     expect(utterances).toHaveLength(1);
+  });
+});
+
+describe('createWebSpeechOutput: pacing (voice mini-batch)', () => {
+  const said = 'I noted: **"a queue"**. Is that [right](x)?';
+  const paced = { text: said, locale: 'en' as const, timeline: buildTimeline(said, 'en') };
+
+  it('speaks cleaned parts one after another, with the sentence and quote pauses between them', async () => {
+    const { output, utterances, synth } = unlocked();
+    const state = track(output.speak(paced).done);
+    expect(utterances.map((u) => u.text)).toEqual(['I noted:   ']);
+    utterances[0].fire('start');
+    utterances[0].fire('end');
+    await vi.advanceTimersByTimeAsync(QUOTE_PAUSE_MS - 1);
+    expect(utterances).toHaveLength(1); // still the pause
+    await vi.advanceTimersByTimeAsync(1);
+    expect(utterances.map((u) => u.text)).toEqual(['I noted:   ', '"a queue"  . ']);
+    utterances[1].fire('start');
+    utterances[1].fire('end');
+    await vi.advanceTimersByTimeAsync(QUOTE_PAUSE_MS);
+    expect(utterances[2].text).toBe('Is that  right    ?');
+    expect(utterances.every((u) => u.rate === 0.95 && u.voice?.name === 'Alex')).toBe(true);
+    expect(state.resolved).toBe(false);
+    utterances[2].fire('start');
+    utterances[2].fire('end');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(state.resolved).toBe(true);
+    expect(synth.speak).toHaveBeenCalledTimes(3);
+    await vi.advanceTimersByTimeAsync(2000); // the voice list's grace timer, set at creation
+    expect(vi.getTimerCount()).toBe(0); // no pause or watchdog left behind
+  });
+
+  it('keeps the mouth in step: each part starts at its first word, boundaries map back to the line', async () => {
+    const { output, utterances } = unlocked();
+    const playback = output.speak(paced);
+    utterances[0].fire('start');
+    utterances[0].fire('end');
+    await vi.advanceTimersByTimeAsync(QUOTE_PAUSE_MS);
+    utterances[1].fire('start');
+    expect(wordAt(paced.timeline, Date.now() - playback.origin())).toBe(2); // '**"a', the third word
+    utterances[1].fire('end');
+    await vi.advanceTimersByTimeAsync(QUOTE_PAUSE_MS + 1000);
+    utterances[2].fire('start');
+    utterances[2].fire('boundary', { name: 'word', charIndex: 8 }); // 'right' inside the part
+    expect(wordAt(paced.timeline, Date.now() - playback.origin())).toBe(6);
+  });
+
+  it('a short pause after a plain sentence; sound off or cancel during a pause speaks nothing more', async () => {
+    const two = 'Good start. Add one result.';
+    const { output, utterances } = unlocked();
+    output.speak({ text: two, locale: 'en', timeline: buildTimeline(two, 'en') });
+    utterances[0].fire('start');
+    utterances[0].fire('end');
+    await vi.advanceTimersByTimeAsync(SENTENCE_PAUSE_MS);
+    expect(utterances.map((u) => u.text)).toEqual(['Good start. ', 'Add one result.']);
+
+    const muted = output.speak({ text: two, locale: 'en', timeline: buildTimeline(two, 'en') });
+    utterances[2].fire('start');
+    utterances[2].fire('end');
+    output.setOn(false);
+    await vi.advanceTimersByTimeAsync(SENTENCE_PAUSE_MS * 4);
+    expect(utterances).toHaveLength(3);
+    expect(muted.audible()).toBe(false); // the rest plays on the clock
+
+    output.setOn(true);
+    output.speak({ text: two, locale: 'en', timeline: buildTimeline(two, 'en') });
+    utterances[3].fire('start');
+    utterances[3].fire('end');
+    output.cancel();
+    await vi.advanceTimersByTimeAsync(SENTENCE_PAUSE_MS * 4);
+    expect(utterances).toHaveLength(4);
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('a later part that never starts fails like the first: muted on the clock, sound off', async () => {
+    const two = 'Good start. Add one result.';
+    const { output, utterances } = unlocked();
+    output.speak({ text: two, locale: 'en', timeline: buildTimeline(two, 'en') });
+    utterances[0].fire('start');
+    utterances[0].fire('end');
+    await vi.advanceTimersByTimeAsync(SENTENCE_PAUSE_MS + 2000);
+    expect(output.getSnapshot()).toEqual({ on: false, reason: 'failed' });
   });
 });
