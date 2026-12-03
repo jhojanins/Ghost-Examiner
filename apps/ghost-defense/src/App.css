@@ -192,3 +192,121 @@
 .gd-answer:empty {
   display: none;
 }
+
+/*
+ * Voice chat v2: in Voice conversation the turn reads as a chat. The ghost's bubble (question and
+ * quote), then the user's live bubble, then the controls. Bubbles are told apart by side, shape and
+ * label, not by color alone.
+ */
+.gd-bubble {
+  max-width: 92%;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+}
+.gd-panel--chat .gd-bubble--ghost {
+  align-self: flex-start;
+  border: 1px solid rgb(107 123 163 / 0.5);
+  border-top-left-radius: 0.25rem;
+  background: rgb(255 255 255 / 0.03);
+}
+.gd-panel:not(.gd-panel--chat) .gd-bubble--ghost {
+  display: contents;
+}
+/* --text on #0b1020 is 18.1:1; the interim words in --text-muted are 11.6:1 and italic. */
+.gd-bubble--user {
+  align-self: flex-end;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--panel-edge));
+  border-top-right-radius: 0.25rem;
+  background: var(--bg-start);
+}
+.gd-bubble--user p {
+  margin: 0;
+}
+.gd-bubble-label {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.gd-interim {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.gd-countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.gd-countdown p,
+.gd-patient {
+  margin: 0;
+  color: var(--text-muted);
+}
+/* "Prefer to type?": a quiet disclosure; the summary is a real control (>= 24 px, visible focus). */
+.gd-type > summary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+/* In voice mode the live bubble shows the words, so VoiceInput's own words box is not repeated. */
+.gd-panel--chat .ge-voice-words {
+  display: none;
+}
+.gd-pause {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+.gd-pause select {
+  min-height: 2.75rem;
+  padding: 0 var(--space-1);
+  border: 2px solid var(--text-muted);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+/* Listening, near the ghost: two calm rings that grow and fade over 2.4 s (no flash), and a word. */
+.gd-listening {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  color: var(--accent);
+  font-weight: 600;
+}
+.gd-rings {
+  position: relative;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.gd-rings::before,
+.gd-rings::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  animation: gd-ring 2.4s ease-out infinite;
+}
+.gd-rings::after {
+  animation-delay: 1.2s;
+}
+@keyframes gd-ring {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(2.4);
+  }
+}

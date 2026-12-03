@@ -53,6 +53,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { config } from './config';
 import { messages } from './messages';
 import { labelMode, visibleSentences } from './reply-text';
+import { DEFAULT_PAUSE_MS, PAUSE_CHOICES, pauseSend, type PauseMs } from './pause-send';
 import { shouldAutoListen } from './turn-taking';
 import { LONG_WAIT_MS, waitLine } from './wait-state';
 import { SAMPLES } from './samples';
@@ -148,6 +149,8 @@ export function App() {
   // Voice conversation; that click counts as pressing the voice button. Page-level, never stored.
   const [voiceChosen, setVoiceChosen] = useState(false);
   const [voiceMode, setVoiceMode] = useState(false);
+  // Send after a pause (owner decision 2026-12-03): Voice conversation only; page-level, never stored.
+  const [pauseMs, setPauseMs] = useState<PauseMs>(DEFAULT_PAUSE_MS);
   const [unavailable, setUnavailable] = useState<readonly InputMethodId[]>();
   const [consentOpen, setConsentOpen] = useState(false);
   const [readOnlyPrivacy, setReadOnlyPrivacy] = useState(false);
@@ -193,6 +196,8 @@ export function App() {
         voiceChosen={voiceChosen}
         voiceMode={voiceMode}
         onVoiceMode={setVoiceMode}
+        pauseMs={pauseMs}
+        onPauseMs={setPauseMs}
         onLocale={setLocale}
         onAgain={(at) => {
           setLocale(at);
@@ -313,13 +318,15 @@ interface SessionProps {
   voiceChosen: boolean;
   voiceMode: boolean;
   onVoiceMode: (on: boolean) => void;
+  pauseMs: PauseMs;
+  onPauseMs: (ms: PauseMs) => void;
   onLocale: (locale: Locale) => void;
   onAgain: (locale: Locale) => void;
   onNew: (locale: Locale) => void;
 }
 
 /** One defense session: questions with their quotes, inline confirmation, replies, the summary (design §6). */
-function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voiceMode, onVoiceMode, onLocale, onAgain, onNew }: SessionProps) {
+function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voiceMode, onVoiceMode, pauseMs, onPauseMs, onLocale, onAgain, onNew }: SessionProps) {
   const { handle, keyboard, headings } = run;
   const { view, dispatch } = useSession(handle);
   const { state, line, transcript } = view;
@@ -360,6 +367,13 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
     heading.current?.focus();
   }, [phase, questionKey, lastMethod, state.draft]);
 
+  // "Prefer to type?" (voice chat v2): in Voice conversation the typed field sits in a disclosure.
+  const [typeOpen, setTypeOpen] = useState(false);
+  const [focusTyped, setFocusTyped] = useState(0);
+  useEffect(() => {
+    if (focusTyped) answerArea.current?.querySelector('textarea')?.focus();
+  }, [focusTyped]);
+
   // Voice conversation (owner decision 2026-11-20): after the question has been spoken, listen once
   // by itself; never while the ghost speaks. No timers of our own: the turn ends with "I'm done" or
   // when recognition ends with an error. On an error or no voice, fall back to the typed field.
@@ -377,9 +391,48 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
     const failed = !voiceState.listening && (voiceState.error !== undefined || !voiceState.available);
     if (voiceMode && phase === 'answering' && !ghostSpeaking && triedHere && failed && fellBackFor.current !== questionKey) {
       fellBackFor.current = questionKey;
-      answerArea.current?.querySelector('textarea')?.focus();
+      setTypeOpen(true);
+      setFocusTyped((n) => n + 1); // after the disclosure has opened
     }
   }, [voiceMode, phase, ghostSpeaking, questionKey, voiceView.availability.available, voiceView.listening, voiceView.error]);
+
+  // Send after a pause (owner decision 2026-12-03, Req 7.1): the pause restarts at every new result;
+  // after it, "Sending in 3…" with Cancel; at zero the answer goes exactly as Send sends it.
+  const heard = `${voiceView.final} ${voiceView.interim}`.trim();
+  const [cancelledAt, setCancelledAt] = useState<number>();
+  const [ticked, setNow] = useState(0);
+  // Set during render (as lastMethod above), so no render ever pairs new words with an old time.
+  const [spoken, setSpoken] = useState({ text: '', listening: false, at: 0 });
+  if (spoken.text !== heard || spoken.listening !== voiceView.listening) setSpoken({ text: heard, listening: voiceView.listening, at: systemClock.now() });
+  const lastSpeechAt = spoken.at;
+  const now = Math.max(ticked, lastSpeechAt);
+  const pauseOn = voiceMode && voiceView.listening && pauseMs !== null;
+  useEffect(() => {
+    if (!pauseOn) return;
+    const timer = setInterval(() => setNow(systemClock.now()), 250); // a display clock; the send waits for the pause
+    return () => clearInterval(timer);
+  }, [pauseOn]);
+  const pause = voiceMode
+    ? pauseSend({ now, listening: voiceView.listening, text: heard, lastSpeechAt, pauseMs, cancelledAt })
+    : ({ step: 'off' } as const);
+  const autoSend = useRef(false);
+  useEffect(() => {
+    if (pause.step !== 'send' || autoSend.current) return;
+    autoSend.current = true;
+    voice.stopListening(); // the words become the candidate, which is then sent below
+  }, [pause.step]);
+  useEffect(() => {
+    if (!autoSend.current) return;
+    if (phase === 'confirming' && state.candidate) {
+      autoSend.current = false;
+      // Only the spoken words the pause stopped; anything else waits for an explicit Send.
+      if (state.candidate.method === 'voice') dispatch({ type: 'confirm', candidateId: state.candidate.candidateId }); // what Send does
+    } else if (!voiceView.listening && (phase !== 'answering' || voiceView.error !== undefined)) autoSend.current = false;
+  }, [phase, state.candidate, voiceView.listening, voiceView.error, dispatch]);
+  const cancelPause = () => {
+    setCancelledAt(systemClock.now());
+    voice.stopListening(); // to the confirmation step: Send, Keep talking, Edit, Answer again
+  };
 
   // Waiting for a request (Batch 3): a calm status line, and after 15 s the choice to keep waiting or
   // switch to the offline demo. A display timer only: nothing switches by itself.
@@ -441,13 +494,49 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
     const title = state.followUp
       ? m['question.followUp']
       : format(m['question.heading'], { n: String(state.questionIndex + 1), total: String(state.pack.questions.length) });
+    const keyboardInput = (
+      <KeyboardInput key={questionKey} locale={locale} onSubmit={keyboard.submit} draft={state.draft} onType={voice.cancelListening} />
+    );
+    const live = voiceMode && answerable && (voiceView.listening || heard !== '');
     panel = (
-      <section className="gd-panel" aria-labelledby={panelId}>
+      <section className={voiceMode ? 'gd-panel gd-panel--chat' : 'gd-panel'} aria-labelledby={panelId}>
         <h2 id={panelId} ref={heading} tabIndex={-1}>
           {title}
         </h2>
-        <p className="gd-question">{question.prompt[locale]}</p>
-        {question.source && <QuoteBlock locale={locale} quote={question.source.quote} lang={fileLang} section={headings.get(question.source.excerptId)} />}
+        <div className="gd-bubble gd-bubble--ghost">
+          <p className="gd-question">{question.prompt[locale]}</p>
+          {question.source && <QuoteBlock locale={locale} quote={question.source.quote} lang={fileLang} section={headings.get(question.source.excerptId)} />}
+        </div>
+        {live && (
+          // Live words, as the user's bubble. Hidden from screen readers (no per-word announcements);
+          // the status line and the confirmation step read the answer as a whole.
+          <div className="gd-bubble gd-bubble--user" aria-hidden="true" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
+            <p className="gd-bubble-label">{m['live.saying']}</p>
+            <p lang={locale}>
+              <span className="gd-final">{voiceView.final}</span> <span className="gd-interim">{voiceView.interim}</span>
+            </p>
+          </div>
+        )}
+        {voiceMode && answerable && (
+          <div className="gd-pause-status">
+            <p className="ge-visually-hidden" aria-live="polite">
+              {pause.step === 'counting' ? m['pause.soon'] : pause.step === 'patient' ? m['pause.patient'] : ''}
+            </p>
+            {pause.step === 'patient' && (
+              <p className="gd-patient" aria-hidden="true">
+                {m['pause.patient']}
+              </p>
+            )}
+            {pause.step === 'counting' && (
+              <div className="gd-countdown">
+                <p aria-hidden="true">{format(m['pause.counting'], { n: String(pause.seconds) })}</p>
+                <button type="button" className="ge-button" onClick={cancelPause}>
+                  {m['pause.cancel']}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
         <div ref={answerArea} className="gd-answer">
           {phase === 'confirming' && state.candidate ? (
             <InlineConfirm
@@ -473,7 +562,14 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
           ) : (
             answerable && (
               <>
-                <KeyboardInput key={questionKey} locale={locale} onSubmit={keyboard.submit} draft={state.draft} onType={voice.cancelListening} />
+                {voiceMode ? (
+                  <details className="gd-type" open={typeOpen || state.draft !== undefined} onToggle={(e) => setTypeOpen(e.currentTarget.open)}>
+                    <summary>{m['type.prefer']}</summary>
+                    {keyboardInput}
+                  </details>
+                ) : (
+                  keyboardInput
+                )}
                 <VoiceInput
                   locale={locale}
                   voice={voiceView}
@@ -487,6 +583,18 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
           )}
         </div>
         <div className="gd-actions">
+          {voiceChosen && voiceMode && (
+            <label className="gd-pause">
+              {m['pause.label']}
+              <select value={pauseMs ?? 'off'} onChange={(e) => onPauseMs(e.target.value === 'off' ? null : (Number(e.target.value) as PauseMs))}>
+                {PAUSE_CHOICES.map((ms) => (
+                  <option key={String(ms)} value={ms ?? 'off'}>
+                    {ms === null ? m['pause.off'] : format(m['pause.seconds'], { n: String(ms / 1000) })}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {voiceChosen && (
             <button
               type="button"
@@ -544,6 +652,13 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
           <div className="gd-ghost">
             <Ghost ref={ghostRef} pose={pose} locale={locale} />
           </div>
+          {voiceView.listening && (
+            // Decorative: VoiceInput's status already says "Listening…" to screen readers.
+            <p className="gd-listening" aria-hidden="true">
+              <span className="gd-rings" />
+              {m['live.listening']}
+            </p>
+          )}
           <Captions line={line} />
         </div>
         <div className="gd-turn">
