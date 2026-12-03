@@ -12,6 +12,9 @@ test.beforeEach(async ({ page }) => {
 });
 
 const wrapper = (page: Page) => page.locator('.ge-ghost-float');
+/** Waits for two animation frames, so the ghost's loop has run at least once since the last change. */
+const nextFrames = (page: Page) =>
+  page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
 /** The float offsets seen over about a second. */
 async function offsets(page: Page) {
   const seen = new Set<string>();
@@ -32,7 +35,8 @@ test('the ghost floats; "Pause motion" (keyboard) stops it and pressing again re
   await expect(toggle).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  expect([...(await offsets(page))]).toEqual(['translateY(0px)']);
+  await nextFrames(page); // the animation loop applies the pause on its next frame
+  expect([...(await offsets(page))]).toEqual(['translateY(0px)']); // and the ghost stays still after that
   await expect(page.getByRole('img')).toHaveAttribute('data-reduced-motion', 'true');
   await expect(page.getByRole('img')).toHaveAttribute('data-blink', 'false');
 
