@@ -113,6 +113,26 @@ describe('buildDefensePrompt (design §3.3, Req 13.1)', () => {
       expect(system).toContain('never open a new topic');
     }
   });
+  it('talks like a conversation: a short reaction first, one follow-up, at most 2 spoken sentences, varied, no lists or markdown; EN and ES', () => {
+    const examples = {
+      en: ['"I see, so the tank heats the water."', '"Okay, that makes sense."', '"The report says', '"That is not in your file."'],
+      es: ['"Ya veo, entonces el tanque calienta el agua."', '"Bien, tiene sentido."', '"El informe dice', '"Eso no está en tu archivo."'],
+    };
+    for (const locale of ['en', 'es'] as const) {
+      const { system } = buildDefensePrompt(reply('It was slow.', true, locale), TAG);
+      expect(system).toContain('start with a reaction of at most 6 words');
+      expect(system).toContain('reflects what the student actually said');
+      expect(system).toContain('then ask ONE short follow-up question on the same passage');
+      expect(system).toContain('"say" has 1 or 2 short spoken sentences');
+      expect(system).toContain('plain spoken language: no lists, no markdown, no lecturing');
+      expect(system).toContain('Vary the reaction; never use the same one twice in a row');
+      expect(system).toContain('If the answer is wrong, say so gently and quote the file');
+      expect(system).toContain('If the answer is off-topic, say');
+      expect(system).toContain('and ask the question again in simpler words');
+      for (const example of examples[locale]) expect(system, `${locale}: ${example}`).toContain(example);
+      expect(system).not.toContain('1 to 4 short sentences');
+    }
+  });
   it('allows a follow-up only when the request does', () => {
     expect(buildDefensePrompt(reply('It was slow.', true), TAG).system).toContain('"follow-up"');
     const no = buildDefensePrompt(reply('It was slow.', false), TAG).system;
