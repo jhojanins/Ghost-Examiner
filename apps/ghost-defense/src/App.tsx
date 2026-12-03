@@ -215,7 +215,15 @@ export function App() {
         <ul className="gd-choices">
           {/* Two equal choices: the same class, neither preselected. The button's name stays its label. */}
           {([true, false] as const).map((voiced) => (
-            <li key={String(voiced)} className="gd-choice">
+            <li key={String(voiced)} className={voiced ? 'gd-choice gd-choice--voice' : 'gd-choice'}>
+              {/* Decorative: a microphone, or keys. The button's name stays its label. */}
+              <svg className="gd-choice-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                {voiced ? (
+                  <path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3Zm-6 9a6 6 0 0 0 12 0M12 18v3" />
+                ) : (
+                  <path d="M3 7h18v10H3ZM6 10h1M9 10h1M12 10h1M15 10h1M18 10h0M7 14h10" />
+                )}
+              </svg>
               <button
                 type="button"
                 className="ge-button"
@@ -438,9 +446,9 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
         <h2 id={panelId} ref={heading} tabIndex={-1}>
           {title}
         </h2>
-        <p>{question.prompt[locale]}</p>
+        <p className="gd-question">{question.prompt[locale]}</p>
         {question.source && <QuoteBlock locale={locale} quote={question.source.quote} lang={fileLang} section={headings.get(question.source.excerptId)} />}
-        <div ref={answerArea}>
+        <div ref={answerArea} className="gd-answer">
           {phase === 'confirming' && state.candidate ? (
             <InlineConfirm
               locale={locale}
@@ -530,37 +538,42 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
       motionControl={<MotionToggle locale={locale} paused={motionPaused} onChange={onMotionChange} />}
       onPrivacy={() => setReadOnlyPrivacy(true)}
     >
-      <div className="gd-stage">
-        <div className="gd-ghost">
-          <Ghost ref={ghostRef} pose={pose} locale={locale} />
-        </div>
-        <Captions line={line} />
-      </div>
-      <ModeLabel locale={locale} mode={labelMode(view.defense)} provider={k['defense.provider.gemini']} />
-      {panel}
-      <div className="gd-wait">
-        {/* Always mounted, so each new line is announced (whole lines, polite). */}
-        <div aria-live="polite">
-          {wait && <p>{m[wait]}</p>}
-          {longWait && <p>{m['wait.long']}</p>}
-        </div>
-        {longWait && (
-          <div className="gd-actions">
-            <button
-              type="button"
-              className="ge-button"
-              onClick={() => {
-                setKeptFor(waitId);
-                heading.current?.focus(); // the button goes away; focus stays on this screen
-              }}
-            >
-              {m['wait.keep']}
-            </button>
-            <button type="button" className="ge-button" onClick={handle.switchToDemo}>
-              {m['wait.demo']}
-            </button>
+      {/* A conversation (batch 7): the ghost and captions on the left (top on narrow screens), the turn on the right. */}
+      <div className="gd-session">
+        <div className="gd-stage">
+          <div className="gd-ghost">
+            <Ghost ref={ghostRef} pose={pose} locale={locale} />
           </div>
-        )}
+          <Captions line={line} />
+        </div>
+        <div className="gd-turn">
+          <ModeLabel locale={locale} mode={labelMode(view.defense)} provider={k['defense.provider.gemini']} />
+          {panel}
+          <div className="gd-wait">
+            {/* Always mounted, so each new line is announced (whole lines, polite). */}
+            <div aria-live="polite">
+              {wait && <p>{m[wait]}</p>}
+              {longWait && <p>{m['wait.long']}</p>}
+            </div>
+            {longWait && (
+              <div className="gd-actions">
+                <button
+                  type="button"
+                  className="ge-button"
+                  onClick={() => {
+                    setKeptFor(waitId);
+                    heading.current?.focus(); // the button goes away; focus stays on this screen
+                  }}
+                >
+                  {m['wait.keep']}
+                </button>
+                <button type="button" className="ge-button" onClick={handle.switchToDemo}>
+                  {m['wait.demo']}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
       <Transcript lines={transcript} locale={locale} />
       <PrivacyDialog open={readOnlyPrivacy} locale={locale} mode="read-only" onAccept={() => {}} onDismiss={() => setReadOnlyPrivacy(false)} />

@@ -40,11 +40,15 @@
       body {
         margin: 0;
         min-height: 100vh;
-        background: radial-gradient(60rem 30rem at 50% 0, #14264d, transparent), linear-gradient(180deg, var(--bg-start), var(--bg-end));
+        /* A quiet room at night: faint fog (inline noise tile at 4%), a candle glow behind the ghost, ink blue. */
+        background:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .04 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),
+          radial-gradient(30rem 22rem at 50% 14rem, rgb(255 210 122 / 0.07), rgb(127 245 212 / 0.04) 45%, transparent 75%),
+          linear-gradient(180deg, var(--bg-start), var(--bg-end));
         color: var(--text);
         font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-        font-size: 1rem;
-        line-height: 1.5;
+        font-size: 1.0625rem;
+        line-height: 1.6;
       }
       /* Language: English unless #es is the target. */
       .es, body:has(#es:target) .en { display: none; }
@@ -62,30 +66,34 @@
       body:has(#es:target) .langs a[hreflang='es'] { border-color: var(--text); background: rgb(255 255 255 / 0.1); }
       .hero { display: grid; justify-items: center; gap: var(--space-2); padding-block: var(--space-4) var(--space-6); text-align: center; }
       .ghost { width: min(240px, 60vw); height: auto; }
-      h1 { margin: 0; font-size: clamp(2rem, 6vw, 3rem); line-height: 1.2; letter-spacing: -0.02em; }
-      .value { max-width: 40ch; margin: 0; color: var(--text-muted); font-size: 1.25rem; }
-      h2 { margin: 0 0 var(--space-2); font-size: 1.375rem; line-height: 1.25; }
+      h1 { margin: 0; font-size: clamp(2.25rem, 7vw, 3.5rem); font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
+      .value { max-width: 34ch; margin: 0; font-size: clamp(1.1875rem, 2.6vw, 1.375rem); line-height: 1.45; }
+      .facts { margin: 0; color: var(--text-muted); }
+      h2 { margin: 0 0 var(--space-2); font-size: 1.5rem; font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
       .apps { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
       /* A card is one link target (the heading's link stretches over it). Edge 3.5:1 on --bg-end. */
       .card {
         position: relative; display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3);
-        border: 1px solid var(--panel-edge); border-top: 4px solid var(--accent); border-radius: var(--radius);
+        /* Edge: the panel edge tinted toward the card's accent (only lighter: 3.9:1 or more on the page). */
+        border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--panel-edge)); border-top: 4px solid var(--accent); border-radius: var(--radius);
         background: linear-gradient(180deg, var(--surface-top), var(--surface));
+        box-shadow: 0 var(--space-1) var(--space-4) rgb(0 0 0 / 0.35), inset 0 0 var(--space-6) color-mix(in srgb, var(--accent) 6%, transparent);
+        transition: transform 120ms ease-out, box-shadow 120ms ease-out;
       }
+      .card:hover, .card:has(a:focus-visible) { transform: translateY(-2px); box-shadow: 0 var(--space-2) var(--space-4) rgb(0 0 0 / 0.45), inset 0 0 var(--space-6) color-mix(in srgb, var(--accent) 9%, transparent); }
       .card h3 { margin: 0; font-size: 1.375rem; }
       .card p { margin: 0; }
       .card a { color: var(--accent); text-decoration: underline; text-underline-offset: 0.2em; }
       .card a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
       .card a:focus-visible { outline: none; }
       .card:has(a:focus-visible) { outline: 3px solid var(--accent); outline-offset: 3px; }
-      .card:hover { background: linear-gradient(180deg, #17254b, var(--surface)); }
       .interview { --accent: var(--mint); }
       .defense { --accent: var(--amber); }
       /* Calm chip: an edge and a text label, never color alone. */
-      .chip { align-self: flex-start; margin-top: var(--space-1); padding: 0.125rem 0.75rem; border: 1px solid var(--panel-edge); border-radius: 999px; color: var(--text-muted); font-size: 0.875rem; }
+      .chip { align-self: flex-start; padding: 0.125rem 0.75rem; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--panel-edge)); border-radius: 999px; color: var(--text-muted); font-size: 0.875rem; }
       section.how { margin-top: var(--space-6); }
       .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--space-2); margin: 0; padding: 0; list-style: none; counter-reset: step; }
-      .steps li { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2); border-radius: var(--radius); background: rgb(16 26 54 / 0.6); counter-increment: step; }
+      .steps li { display: flex; gap: var(--space-2); align-items: flex-start; padding: var(--space-2); border: 1px solid rgb(107 123 163 / 0.3); border-radius: var(--radius); background: rgb(16 26 54 / 0.6); counter-increment: step; }
       .steps li::before {
         content: counter(step) / ''; flex: none; display: grid; place-items: center; width: 2rem; height: 2rem;
         border: 2px solid var(--text-muted); border-radius: 50%; font-weight: 700;
@@ -99,7 +107,7 @@
       @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
       .reveal { animation: rise 220ms ease-out both; }
       .d1 { animation-delay: 80ms; } .d2 { animation-delay: 160ms; } .d3 { animation-delay: 240ms; } .d4 { animation-delay: 320ms; }
-      @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } }
+      @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } .card { transition: none; } .card:hover, .card:has(a:focus-visible) { transform: none; } }
       @media (max-width: 30rem) {
         .wrap { padding: 0 var(--space-2); }
         .hero { padding-block: var(--space-2) var(--space-4); }
@@ -120,42 +128,13 @@
       </header>
 
       <div class="hero">
-        <!-- The examiner, drawn as in the apps (packages/ui/src/Ghost.tsx), still. Decorative here. -->
-        <svg class="ghost reveal" viewBox="0 0 240 280" aria-hidden="true" focusable="false">
-          <defs>
-            <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#ffffff" />
-              <stop offset="0.6" stop-color="#e3fbf4" />
-              <stop offset="1" stop-color="#a9e8d6" />
-            </linearGradient>
-          </defs>
-          <path fill="url(#body)" d="M38,250 L38,116 C38,66 76,36 120,36 C164,36 202,66 202,116 L202,250 Q175,276 147,250 Q120,276 93,250 Q65,276 38,250 Z" />
-          <g stroke="#0b1020" stroke-width="4" stroke-linecap="round"><path d="M83,76 L107,76" /><path d="M133,76 L157,76" /></g>
-          <ellipse cx="95" cy="108" rx="6" ry="8" fill="#0b1020" />
-          <ellipse cx="145" cy="108" rx="6" ry="8" fill="#0b1020" />
-          <g fill="none" stroke-linecap="round">
-            <g stroke="#0b1020" stroke-width="8"><circle cx="95" cy="108" r="19" /><circle cx="145" cy="108" r="19" /><path d="M114,106 Q120,100 126,106" /><path d="M76,104 L58,98" /><path d="M164,104 L182,98" /></g>
-            <g stroke="#e8a13a" stroke-width="4"><circle cx="95" cy="108" r="19" /><circle cx="145" cy="108" r="19" /><path d="M114,106 Q120,100 126,106" /><path d="M76,104 L58,98" /><path d="M164,104 L182,98" /></g>
-          </g>
-          <path d="M107,150 Q120,147.5 133,150" fill="none" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" />
-          <g fill="#e8892f" stroke="#0b1020" stroke-width="2" stroke-linejoin="round">
-            <path d="M120,182 L96,170 L96,194 Z" /><path d="M120,182 L144,170 L144,194 Z" /><rect x="113" y="175" width="14" height="14" rx="3" />
-          </g>
-          <g transform="rotate(-6 186 188)" stroke="#0b1020" stroke-linejoin="round">
-            <rect x="158" y="150" width="56" height="76" rx="5" fill="#a9e8d6" stroke-width="2" />
-            <rect x="164" y="160" width="44" height="60" rx="2" fill="#ffffff" stroke-width="1" />
-            <path d="M170,174 H202 M170,184 H202 M170,194 H196 M170,204 H200" fill="none" stroke-width="1.2" />
-            <rect x="176" y="144" width="20" height="10" rx="2" fill="#e8a13a" stroke-width="2" />
-          </g>
-          <g fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round">
-            <path d="M150,212 C150,203 160,200 168,204 L174,208 C177,211 175,216 171,216 L170,222 C162,226 150,222 150,212 Z" />
-            <path d="M166,207 C170,203 176,205 175,210" fill="none" />
-            <path d="M206,160 C214,158 220,166 218,176 C217,184 210,188 205,184 L203,176 C201,170 201,162 206,160 Z" />
-          </g>
-        </svg>
+        <!-- The examiner, rendered from packages/ui/src/Ghost.tsx (v2), still and decorative here. -->
+        <svg class="ghost reveal" viewBox="0 0 240 300" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="0.55" stop-color="#e3fbf4"></stop><stop offset="1" stop-color="#a9e8d6"></stop></linearGradient><radialGradient id="lg-light" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.9"></stop><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"></stop><stop offset="0.8" stop-color="#a9e8d6" stop-opacity="0"></stop><stop offset="1" stop-color="#a9e8d6" stop-opacity="0.75"></stop></radialGradient><radialGradient id="lg-shadow"><stop offset="0" stop-color="#a9e8d6" stop-opacity="0.55"></stop><stop offset="1" stop-color="#a9e8d6" stop-opacity="0"></stop></radialGradient></defs><g class="ge-shadow" aria-hidden="true"><ellipse cx="120" cy="286" rx="78" ry="10" fill="url(#lg-shadow)"></ellipse></g><g class="ge-figure"><path d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z" fill="none" stroke="#ffffff" stroke-width="5" stroke-opacity="0.14" stroke-linejoin="round"></path><path data-part="body" fill="url(#lg)" d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z"></path><path d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z" fill="url(#lg-light)"></path><g data-part="folds" fill="none" stroke="#a9e8d6" stroke-width="2.5" stroke-linecap="round"><path d="M66,206 Q72,230 68,254"></path><path d="M104,222 Q108,242 104,258"></path><path d="M140,230 Q137,246 140,258"></path></g><g data-part="brows" stroke="#0b1020" stroke-width="5.5" stroke-linecap="round" fill="none"><g class="ge-brow ge-brow-left"><path d="M81,77 Q94,72.5 107,75"></path></g><g class="ge-brow ge-brow-right"><path d="M133,75 Q146,72.5 159,77"></path></g></g><g data-part="eye-left" class="ge-eye"><g class="ge-eye-lid"><ellipse cx="95" cy="108" rx="6.5" ry="8.5" fill="#0b1020"></ellipse><circle cx="97.5" cy="104.5" r="2.2" fill="#ffffff"></circle></g></g><g data-part="eye-right" class="ge-eye"><g class="ge-eye-lid"><ellipse cx="145" cy="108" rx="6.5" ry="8.5" fill="#0b1020"></ellipse><circle cx="147.5" cy="104.5" r="2.2" fill="#ffffff"></circle></g></g><g data-part="glasses"><g fill="none" stroke="#0b1020" stroke-width="8" stroke-linecap="round"><circle cx="95" cy="108" r="19"></circle><circle cx="145" cy="108" r="19"></circle><path d="M114,106 Q120,100 126,106"></path><path d="M76,104 L58,98"></path><path d="M164,104 L182,98"></path></g><g fill="none" stroke="#e8a13a" stroke-width="4" stroke-linecap="round"><circle cx="95" cy="108" r="19"></circle><circle cx="145" cy="108" r="19"></circle><path d="M114,106 Q120,100 126,106"></path><path d="M76,104 L58,98"></path><path d="M164,104 L182,98"></path></g></g><g class="ge-glint" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M77.5,101 Q79.5,94.5 85.5,91.5"></path><path d="M127.5,101 Q129.5,94.5 135.5,91.5"></path></g><g data-part="mouth" class="ge-mouth"><g transform="translate(120 151) scale(1.3) translate(-120 -151)"><path data-viseme="rest" d="M107,150 Q120,147.5 133,150" visibility="visible" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="A" d="M111,145 C111,139 129,139 129,145 C129,156 125,162 120,162 C115,162 111,156 111,145 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="E" d="M105,147.5 Q120,143 135,147.5 Q120,154 105,147.5 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="O" d="M112,151 A8,9 0 1,0 128,151 A8,9 0 1,0 112,151 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="U" d="M115.5,151 A4.5,5 0 1,0 124.5,151 A4.5,5 0 1,0 115.5,151 Z" visibility="hidden" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="MBP" d="M110,149 Q120,152.5 130,149 M112,152 Q120,155 128,152" visibility="hidden" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="FV" d="M111,148 Q120,144 129,148 L129,153 Q120,156 111,153 Z M113,147.6 H127 V150.4 H113 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g data-part="bowtie" fill="#e8892f" stroke="#0b1020" stroke-width="2" stroke-linejoin="round"><path d="M120,184 L95,171 Q92,184 95,197 Z"></path><path d="M120,184 L145,171 Q148,184 145,197 Z"></path><path d="M100,178 L111,183 M100,190 L111,185 M140,178 L129,183 M140,190 L129,185" fill="none" stroke-width="1.2"></path><rect x="113" y="177" width="14" height="14" rx="3.5"></rect></g><g data-part="hand-back" fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round"><path d="M148,214 C147,204 157,199 166,202 L176,206 L174,226 C163,230 149,225 148,214 Z"></path></g><g data-part="clipboard" transform="rotate(-6 186 190)" stroke="#0b1020" stroke-linejoin="round"><rect x="158" y="150" width="56" height="78" rx="5" fill="#e8a13a" stroke-width="2"></rect><rect x="163" y="160" width="46" height="63" rx="1.5" fill="#ffffff" stroke-width="1"></rect><path d="M169,172 H192" fill="none" stroke-width="2.2" stroke-linecap="round"></path><path d="M169,182 H203 M169,191 H203 M169,200 H197 M169,209 H201" fill="none" stroke-width="1.2" stroke-linecap="round"></path><rect x="196" y="167" width="8" height="8" rx="1.5" fill="none" stroke-width="1.2"></rect><path d="M197.5,171 L199.5,173.5 L203,168.5" fill="none" stroke-width="1.4" stroke-linecap="round"></path><rect x="173" y="144" width="26" height="12" rx="3" fill="#e3fbf4" stroke-width="2"></rect><circle cx="186" cy="146" r="2.5" fill="#e8a13a" stroke-width="1.5"></circle></g><g data-part="hands" fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round"><path d="M152,211 C154,204 164,202 169,207 C172,211 168,216 161,216 C156,216 152,214 152,211 Z"></path><path d="M207,160 C215,158 221,166 219,176 C218,184 211,188 206,184 L204,176 C202,170 202,162 207,160 Z"></path><path d="M209,171 Q213,172 214,176" fill="none" stroke-width="1.2" stroke-linecap="round"></path></g></g></svg>
         <h1 class="reveal d1" translate="no">Ghost Examiner</h1>
         <p class="value reveal d2 en">Practice a conversation with a calm ghost examiner, at your own pace.</p>
+        <p class="facts reveal d2 en">A job interview, or a defense of your own work. No account, no time limit.</p>
         <p class="value reveal d2 es" lang="es">Practica una conversación con un examinador fantasma tranquilo, a tu ritmo.</p>
+        <p class="facts reveal d2 es" lang="es">Una entrevista de trabajo o la defensa de tu propio trabajo. Sin cuenta, sin límite de tiempo.</p>
       </div>
 
       <main>

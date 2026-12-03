@@ -26,6 +26,15 @@
   content: '·' / '';
   margin-right: var(--space-1);
 }
+/* Narrow screens: the section name gets its own line, without the separator. */
+@media (max-width: 30rem) {
+  .ge-quote-caption {
+    flex-direction: column;
+  }
+  .ge-quote-section::before {
+    content: none;
+  }
+}
 
 .ge-quote-text {
   margin: var(--space-1) 0 0;

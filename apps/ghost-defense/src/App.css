@@ -72,6 +72,42 @@
   border: 1px solid var(--panel-edge);
   border-radius: var(--radius);
   background: var(--bg-start);
+  box-shadow: 0 var(--space-1) var(--space-3) rgb(0 0 0 / 0.3);
+  transition: transform var(--lift) ease-out;
+}
+/* Lifts while its button is hovered or focused (under 150 ms; off with reduced motion or Pause motion). */
+.gd-choice:has(.ge-button:hover, .ge-button:focus-visible) {
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-choice {
+    transition: none;
+  }
+  .gd-choice:has(.ge-button:hover, .ge-button:focus-visible) {
+    transform: none;
+  }
+}
+:root:has(.ge-ghost[data-reduced-motion='true']) .gd-choice:has(.ge-button:hover, .ge-button:focus-visible) {
+  transform: none;
+}
+/* Voice conversation is the special one: an accent edge and glow (the buttons stay equal). */
+.gd-choice--voice {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--panel-edge));
+  box-shadow:
+    0 var(--space-1) var(--space-3) rgb(0 0 0 / 0.3),
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.gd-choice-icon {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gd-choice--voice .gd-choice-icon {
+  stroke: var(--accent);
 }
 
 .gd-choice .ge-button {
@@ -93,4 +129,66 @@
 .gd-wait p {
   margin: 0 0 var(--space-1);
   color: var(--text-muted);
+}
+
+/*
+ * The session as a conversation (batch 7): on wide screens the ghost and captions stand on the
+ * left and stay in view; the turn (chip, question, answer, actions) is on the right. On narrow
+ * screens the ghost is on top. DOM order is unchanged, so focus order is too.
+ */
+.gd-turn {
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .gd-session {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .gd-session .gd-stage {
+    position: sticky;
+    top: var(--space-3);
+  }
+  .gd-session .gd-ghost {
+    width: 200px;
+  }
+  .gd-session .ge-captions {
+    max-width: 100%;
+    font-size: 1.125rem;
+  }
+  .gd-turn .ge-mode-label {
+    margin: 0 0 var(--space-2);
+  }
+  .gd-turn .gd-panel,
+  .gd-turn .ge-feedback,
+  .gd-turn .gd-wait {
+    margin-inline: 0;
+  }
+  /* The transcript lines up with the turn column, not the page centre. */
+  .gd-session ~ .ge-transcript {
+    max-width: 42rem;
+    margin-left: calc(17rem + var(--space-4));
+  }
+}
+/* The question: large and calm; the quote below it is its evidence. */
+.gd-question {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.gd-panel > h2:has(+ .gd-question) {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* The answer sits clearly below the question, under a quiet line. */
+.gd-answer {
+  padding-top: var(--space-3);
+  border-top: 1px solid rgb(107 123 163 / 0.35);
+}
+.gd-answer:empty {
+  display: none;
 }
