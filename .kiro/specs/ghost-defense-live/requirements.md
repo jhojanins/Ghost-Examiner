@@ -109,12 +109,16 @@ Acceptance criteria:
 ## Requirement 7: The confirmation step in a conversation
 **User story:** As a user, I want to check what the app understood without slowing the conversation down, so that I'm never judged on a mistake and still feel I'm talking.
 Acceptance criteria:
-1. EVERY answer SHALL be shown and confirmed before it is sent or evaluated (spec a requirement 7, steering `accessibility-ethics.md`). No mode SHALL confirm automatically (spec b 6.4).
+1. EVERY answer SHALL be shown and confirmed before it is sent or evaluated (spec a requirement 7, steering `accessibility-ethics.md`). No mode SHALL confirm automatically (spec b 6.4), EXCEPT Voice conversation's send after a pause (owner decision 2026-12-03, amended):
+   - it SHALL be on by default in Voice conversation, and the user SHALL be able to set the pause to 2, 3, 4, 6 or 10 s (default 4 s) or turn it Off;
+   - the countdown SHALL start only after that pause with no new speech, and SHALL be shown ("Sending in 3…") with Cancel; any new speech, Cancel, Edit or Keep talking SHALL stop it;
+   - at zero it SHALL send exactly as pressing Send does (same evaluation path and labels); an answer under 2 words SHALL never be sent this way;
+   - silence with no words SHALL never end the turn: the ghost only shows "Take your time". Typed answers SHALL never auto-send.
 2. THE confirmation SHALL be inline (owner decision 3, options B and C of the requirements review):
    - THE interpreted answer (the transcript or the typed text) SHALL stay in the answer area, with its method and any notice, and a "Send" button with focus, so Enter confirms;
    - WHEN the user stops speaking, focus SHALL land on Send once the transcript is final, so stopping and then pressing Enter is the whole action;
    - Edit SHALL edit the text in place, and Answer again SHALL restart the current method;
-   - confirmation SHALL always be an explicit user action; nothing is sent when Send isn't pressed.
+   - confirmation SHALL always be an explicit user action; nothing is sent when Send isn't pressed, except by the shown, cancellable countdown of 7.1.
 3. Hands-free and barge-in from spec (b) phase 3 (options D and E) are not part of this spec; the owner re-evaluates them after the Chrome check.
 4. THE interpreted answer, its method and any notice (spec b) SHALL be visible, and announced once, before confirmation, and the whole step SHALL work by keyboard alone.
 ## Requirement 8: Session summary

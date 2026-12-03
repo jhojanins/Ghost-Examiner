@@ -10,7 +10,8 @@ Target: WCAG 2.2 AA. For detailed audits use the `a11y-review` skill.
 - Every question must be answerable by at least 2 input methods. Keyboard text input is always one of them.
   - Owner-approved exception: a session marked **Preview** (shown in the UI) may run with keyboard only; the validator then warns instead of failing. Preview only applies to a session in a browser with fewer than 2 available input methods; ghost-interview uses `preview: false`.
 - Before any answer is evaluated, show the interpreted answer (transcript, decoded Morse, recognized signs) and ask the user to confirm, edit or retry.
-- No hard time limits on answering. Any timing (Morse dot/dash thresholds, silence detection) is adjustable by the user.
+  - Owner decision 2026-12-03 (deliberate rule change, voice chat v2: a spoken conversation should not need a click per turn): in **Voice conversation only**, an answer may be sent after a pause, under all of these conditions: the setting is on by default there and can be turned Off; the pause is adjustable (2 to 10 s, default 4 s); the live transcript is shown and a visible countdown with Cancel runs before sending; speaking again cancels it; nothing under 2 words is ever sent; saying nothing never times out (only a gentle "Take your time" line). Typed answers never auto-send.
+- No hard time limits on answering. Any timing (Morse dot/dash thresholds, silence detection) is adjustable by the user. The pause before an auto-send (above) is a send trigger the user controls, not a time limit: silence alone never ends a turn.
 - Everything is operable by keyboard, with a logical focus order and a visible focus indicator.
 
 ## Ghost speech
