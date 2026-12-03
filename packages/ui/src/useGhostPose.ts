@@ -81,6 +81,9 @@ function writePose(svg: SVGSVGElement, pose: GhostPose, reducedMotion: boolean) 
   if (wrapper?.classList.contains('ge-ghost-float')) {
     const transform = floatTransform(pose.float);
     if (wrapper.style.transform !== transform) wrapper.style.transform = transform;
+    // The contact shadow reads the float (Ghost.css, batch 6); 0 whenever motion is paused or reduced.
+    const lift = String(Math.round(pose.float * 100) / 100);
+    if (wrapper.style.getPropertyValue('--ge-float') !== lift) wrapper.style.setProperty('--ge-float', lift);
   }
   for (const path of svg.querySelectorAll('[data-part="mouth"] path')) {
     setIfChanged(path, 'visibility', path.getAttribute('data-viseme') === pose.viseme ? 'visible' : 'hidden');

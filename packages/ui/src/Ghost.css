@@ -39,7 +39,7 @@
  * brows lifted well above the glasses and level, eyes open wider. The mouth stays flat.
  */
 .ge-ghost[data-expression='approving'] .ge-brow {
-  transform: translateY(-18px);
+  transform: translateY(-16px);
 }
 .ge-ghost[data-expression='approving'] .ge-eye {
   transform: scale(1.15, 1.4);
@@ -89,7 +89,7 @@
  * little narrower. Inner-lifted brows were tried first and read as worried.
  */
 .ge-ghost[data-expression='surprised'] .ge-brow {
-  transform: translateY(-14px);
+  transform: translateY(-20px) scaleX(0.9);
 }
 .ge-ghost[data-expression='surprised'] .ge-eye {
   transform: scale(0.8, 0.8);
@@ -145,4 +145,60 @@
 /* Pause motion settles the float with a 150 ms ease; resuming starts at once (owner decision). */
 .ge-ghost-float:has(> .ge-ghost[data-reduced-motion='true']) {
   transition: transform 150ms ease-out;
+}
+
+/*
+ * Ghost v2 (batch 6): presence and idle life. Only transform and opacity, on <g> elements.
+ * The whole figure tilts a hair while listening and leans in a little while speaking, from its
+ * hem, so it never looks like it is falling.
+ */
+.ge-ghost .ge-figure {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition: transform 600ms ease-in-out;
+}
+.ge-ghost[data-activity='listening'] .ge-figure {
+  transform: rotate(-2deg);
+}
+.ge-ghost[data-activity='speaking'] .ge-figure {
+  transform: translateY(1px) scale(1.02);
+}
+/* The light on the floor: smaller and fainter as the float lifts the ghost (`--ge-float`, -1 to 1). */
+.ge-ghost .ge-shadow {
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: translateY(calc(var(--ge-float, 0) * 6px)) scale(calc(1 - var(--ge-float, 0) * 0.14));
+  opacity: calc(0.85 - var(--ge-float, 0) * 0.25);
+}
+/* The lens glint: faint at rest, it brightens slowly once in a while (fades of 1.2 s; never a flash). */
+.ge-ghost .ge-glint {
+  opacity: 0.75;
+  animation: ge-glint 11s ease-in-out 3s infinite;
+}
+@keyframes ge-glint {
+  0%,
+  80%,
+  100% {
+    opacity: 0.75;
+  }
+  88% {
+    opacity: 1;
+  }
+}
+/* Reduced motion or Pause motion: a still, upright pose; the glint stays faint and steady. */
+@media (prefers-reduced-motion: reduce) {
+  .ge-ghost .ge-figure {
+    transform: none !important;
+    transition: none;
+  }
+  .ge-ghost .ge-glint {
+    animation: none;
+  }
+}
+.ge-ghost[data-reduced-motion='true'] .ge-figure {
+  transform: none !important;
+  transition: none;
+}
+.ge-ghost[data-reduced-motion='true'] .ge-glint {
+  animation: none;
 }
