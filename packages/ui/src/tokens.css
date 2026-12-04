@@ -1,39 +1,54 @@
 /* Design tokens (design §5.3, ghost-visual-polish skill). Contrast for every text pair is computed in the design's table. */
 :root {
-  /* Polish 2: a deeper ink, so the stage's aura carries the light. Only darker: every light-text pair gains contrast. */
-  --bg-start: #080c1a;
-  --bg-end: #111f42;
-  --surface: #101a36;
-  --text: #f4f7fb;
-  --text-muted: #c3cee4;
-  --accent: #7ff5d4; /* ghost-interview; ghost-defense sets #ffd27a */
-  --on-accent: #0b1020;
-  --error: #ffb4a8;
-  /* A panel's edge: 4.5:1 on --bg-start, 3.5:1 on --bg-end, 4.1:1 on --surface (tasks 33b, 35b). */
-  --panel-edge: #6b7ba3;
-  /* A card's fill, a touch lighter at the top: --text-muted on #131f40 is 9.8:1, --text 14.6:1. */
-  --surface-top: #131f40;
-  --card-fill: linear-gradient(180deg, var(--surface-top), var(--surface) 12rem);
-  /* Type scale and 8 px grid. */
-  --text-display: clamp(2rem, 6vw, 3rem);
-  --text-title: 1.375rem;
-  --text-caption: 0.875rem;
+  /*
+   * Polish 3: graphite, not ink-blue. One accent per app (mint Interview, amber Defense), off-white
+   * text, flat surfaces. Contrast on --bg-start: --text 16.4:1, --text-muted 7.1:1, --panel-edge 3.9:1.
+   */
+  --bg-start: #1c1c1e;
+  --bg-end: #1f1f21;
+  --surface: #26262a;
+  --surface-top: #2a2a2e;
+  --card-fill: var(--surface);
+  --text: #f5f5f7;
+  --text-muted: #a8a8ad;
+  --accent: #7fe0bc; /* ghost-interview; ghost-defense sets amber */
+  --on-accent: #1c1c1e;
+  --error: #ff9f8f;
+  /* Controls' and panels' edge: 3:1 or more on every surface (WCAG 1.4.11). */
+  --panel-edge: #77777d;
+  --hairline: rgb(245 245 247 / 0.1);
+  /* Type: a serif display face, a plain sans for reading, a mono for small labels. No web fonts. */
+  --font-display: 'Iowan Old Style', 'Palatino Linotype', Palatino, ui-serif, Georgia, serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --text-12: 0.75rem;
+  --text-14: 0.875rem;
+  --text-16: 1rem;
+  --text-20: 1.25rem;
+  --text-32: 2rem;
+  --text-56: 3.5rem;
+  --text-display: clamp(2rem, 5vw, 3.5rem);
+  --text-title: var(--text-20);
+  --text-caption: var(--text-14);
+  /* Spacing 4/8/16/32/64 (the older steps stay as aliases on the same grid). */
+  --space-0: 0.25rem;
   --space-1: 0.5rem;
   --space-2: 1rem;
   --space-3: 1.5rem;
   --space-4: 2rem;
   --space-6: 3rem;
-  --radius: 0.875rem;
-  /* Polish 2: one radius per level (controls, cards, the stage) and one warm highlight for quotes. */
-  --radius-s: 0.625rem;
-  --radius-l: 1.75rem;
-  --warm: #ffc979;
-  --hairline: rgb(255 255 255 / 0.08);
-  --track-tight: -0.025em;
-  /* State colors for the stage's aura (decorative; the state label under the ghost carries the meaning). */
+  --space-8: 4rem;
+  /* One radius per level: controls, panels, the stage. Pills only for state labels. */
+  --radius-s: 10px;
+  --radius: 16px;
+  --radius-l: 24px;
+  --shadow: 0 16px 40px -20px rgb(0 0 0 / 0.6);
+  --warm: var(--accent);
+  --track-tight: -0.03em;
+  /* State colors for the stage's aura (decorative; the state label carries the meaning). */
   --state-listen: var(--accent);
-  --state-think: #8cc8ff;
-  --state-speak: var(--warm);
+  --state-think: #c9c9ce;
+  --state-speak: var(--accent);
   --measure: 65ch;
   --fade: 220ms;
   --lift: 120ms;
@@ -54,12 +69,10 @@ html {
 body {
   margin: 0;
   min-height: 100vh;
-  background:
-    radial-gradient(34rem 22rem at 50% 11rem, color-mix(in srgb, var(--accent) 5%, transparent), transparent 70%),
-    linear-gradient(180deg, var(--bg-start), var(--bg-end));
+  background: var(--bg-start);
   color: var(--text);
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  font-size: 1.0625rem;
+  font-family: var(--font-body);
+  font-size: var(--text-16);
   line-height: 1.6;
 }
 /* The fog on its own fixed layer, so the floating ghost never repaints it. Decorative only. */
@@ -74,9 +87,10 @@ body::before {
 h1,
 h2,
 h3 {
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-weight: 600;
   letter-spacing: -0.01em;
-  line-height: 1.2;
+  line-height: 1.15;
 }
 
 /* Visible focus for every control (WCAG 2.4.7); accent on the darkest background is 11.3:1. */
@@ -89,8 +103,8 @@ h3 {
 .ge-button {
   min-height: 2.75rem;
   padding: 0.5rem 1.25rem;
-  border: 2px solid var(--accent);
-  border-radius: 0.5rem;
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-s);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -101,7 +115,8 @@ h3 {
     transform 80ms ease-out;
 }
 .ge-button:hover {
-  background: rgb(255 255 255 / 0.06);
+  background: rgb(245 245 247 / 0.06);
+  border-color: var(--text-muted);
 }
 /* v3: a small press, so a click or Enter feels received. Off with reduced motion or Pause motion. */
 .ge-button:active {
@@ -117,6 +132,7 @@ h3 {
 }
 /* --on-accent on --accent is 14.4:1. */
 .ge-button--primary {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
 }

@@ -331,3 +331,114 @@ h3,
   filter: saturate(0.2);
   opacity: 0.18;
 }
+
+/*
+ * Polish 3: one design language for both apps (graphite base, one accent, serif display, mono
+ * labels). Panels are flat --surface with a hairline and the one --shadow; no glow rings, no
+ * gradients except the stage's spotlight. Overrides polish 2 above where they meet.
+ */
+h1,
+h2,
+h3,
+.ge-title {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.ge-title {
+  font-size: var(--text-20);
+}
+.ge-title::before {
+  width: 0.5rem;
+  height: 0.5rem;
+  box-shadow: none;
+}
+.ge-header {
+  background: var(--bg-start);
+}
+.ge-main :is(.gd-panel, .gi-card) {
+  box-shadow: var(--shadow);
+}
+.ge-main :is(.gd-panel, .gi-card, .ge-confirm, .ge-consent, .ge-feedback, .ge-upload, .ge-preview-panel) h2 {
+  font-size: var(--text-32);
+  line-height: 1.15;
+}
+/* Small labels in mono: what kind of text this is, never the text itself. */
+:is(.ge-quote-label, .ge-feedback-label, .ge-preview-label, .ge-preview-badge, .ge-transcript-heading, .ge-voice-words-label, .gd-bubble-label, .gd-state) {
+  font-family: var(--font-mono);
+  font-size: var(--text-12);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+/* Reading text keeps a calm measure. */
+:is(.ge-consent, .ge-feedback, .ge-upload, .ge-dialog) p {
+  max-width: 65ch;
+}
+/* Controls: 44 px targets, one radius. */
+:is(.ge-language-button, .ge-motion-button, .ge-sound-button, .ge-voice-button, .ge-link-button) {
+  min-height: 2.75rem;
+  border-radius: var(--radius-s);
+}
+/* The aura is the ghost's state light, kept soft on graphite. */
+.ge-aura {
+  --aura: color-mix(in srgb, var(--accent) 38%, transparent);
+}
+/* The mode label: a quiet line of sans text with a dot, not a pill. */
+:root .ge-main .ge-mode-label {
+  width: auto;
+  margin-left: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: var(--text-14);
+  color: var(--text-muted);
+  text-align: left;
+}
+/* Header toggles: hairline edges; "on" is an off-white fill, so the accent stays for the main action. */
+:root :is(.ge-language-button, .ge-motion-button, .ge-sound-button) {
+  border-radius: var(--radius-s);
+  border-width: 1px;
+  border-color: var(--panel-edge);
+}
+:root :is(.ge-language-button, .ge-motion-button, .ge-sound-button)[aria-pressed='true'] {
+  border-color: var(--text);
+  background: var(--text);
+  color: var(--bg-start);
+}
+/* An empty transcript is hidden from sight until the first line; its live region stays for screen readers. */
+.ge-transcript:has(.ge-transcript-list:empty) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+.ge-main .ge-transcript-heading {
+  margin: 0 0 var(--space-1);
+  color: var(--text-muted);
+  font-size: var(--text-12);
+}
+.ge-transcript {
+  border-radius: var(--radius);
+}
+/* The native file button, in the shared button style. */
+input[type='file']::file-selector-button {
+  min-height: 2.75rem;
+  margin-right: var(--space-2);
+  padding: 0.5rem 1.25rem;
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-s);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+input[type='file']::file-selector-button:hover {
+  border-color: var(--text-muted);
+  background: rgb(245 245 247 / 0.06);
+}
