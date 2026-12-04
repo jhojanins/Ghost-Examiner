@@ -40,3 +40,21 @@
   text-decoration-thickness: 0.12em;
   text-underline-offset: 0.25em;
 }
+
+/* v3: the captions read as the ghost's speech bubble, with a small tail up toward it. Decorative. */
+.ge-captions {
+  position: relative;
+  box-shadow: 0 var(--space-1, 0.5rem) var(--space-3, 1.5rem) rgb(0 0 0 / 0.3);
+}
+.ge-captions::before {
+  content: '';
+  position: absolute;
+  top: -0.45rem;
+  left: 50%;
+  width: 0.8rem;
+  height: 0.8rem;
+  border-top: 1px solid var(--panel-edge);
+  border-left: 1px solid var(--panel-edge);
+  background: var(--surface);
+  transform: translateX(-50%) rotate(45deg);
+}

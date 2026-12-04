@@ -470,14 +470,16 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
   } else if (phase === 'feedback' && state.reply) {
     const { reply } = state;
     panel = (
-      <section className="gd-panel" aria-labelledby={panelId}>
+      <section className={voiceMode ? 'gd-panel gd-panel--chat' : 'gd-panel'} aria-labelledby={panelId}>
         <h2 id={panelId} ref={heading} tabIndex={-1}>
           {m['reply.heading']}
         </h2>
-        {visibleSentences(reply.say, view.replyPlayed, sound).map((text, i) => (
-          <p key={i}>{text}</p>
-        ))}
-        {reply.quote && <QuoteBlock locale={locale} quote={reply.quote} lang={fileLang} section={reply.excerptId && headings.get(reply.excerptId)} />}
+        <div className="gd-bubble gd-bubble--ghost">
+          {visibleSentences(reply.say, view.replyPlayed, sound).map((text, i) => (
+            <p key={i}>{text}</p>
+          ))}
+          {reply.quote && <QuoteBlock locale={locale} quote={reply.quote} lang={fileLang} section={reply.excerptId && headings.get(reply.excerptId)} />}
+        </div>
         <div className="gd-actions">
           {/* While a streamed reply still arrives, Continue waits for it (task 23); End always works. */}
           {!state.replyStreaming && (
@@ -528,7 +530,11 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
               </p>
             )}
             {pause.step === 'counting' && (
-              <div className="gd-countdown">
+              <div className="gd-countdown" ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
+                {/* A still ring around the number: calm, it never drains (ghost-visual-polish: no time-pressure visuals). */}
+                <span className="gd-countdown-ring" aria-hidden="true">
+                  {pause.seconds}
+                </span>
                 <p aria-hidden="true">{format(m['pause.counting'], { n: String(pause.seconds) })}</p>
                 <button type="button" className="ge-button" onClick={cancelPause}>
                   {m['pause.cancel']}

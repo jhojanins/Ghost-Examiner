@@ -115,11 +115,11 @@ for (const lang of ['en', 'es'] as const) {
     await stream.push(page, `${JSON.stringify(t.say[0])},`);
     await expect(h2(page, t.reply)).toBeFocused();
     await expect(page.getByRole('figure', { name: t.quote }).locator('blockquote')).toHaveText(body.input.quote);
-    await expect(page.locator('.gd-panel > p')).toHaveText([t.say[0]]);
+    await expect(page.locator('.gd-panel .gd-bubble--ghost > p')).toHaveText([t.say[0]]);
     await expect(page.getByRole('button', { name: t.next })).toHaveCount(0); // Continue waits for the end
     const found = await matrix(page, `${lang} streaming reply`);
     await stream.push(page, JSON.stringify(t.say[1]));
-    await expect(page.locator('.gd-panel > p')).toHaveText([...t.say]);
+    await expect(page.locator('.gd-panel .gd-bubble--ghost > p')).toHaveText([...t.say]);
     await stream.push(page, ']}');
     await stream.close(page);
     await expect(page.getByRole('button', { name: t.next })).toBeVisible();
@@ -171,7 +171,7 @@ test('en: with the voice on, each streamed sentence shows when it is spoken, not
   await answered;
   await stream.open(page);
   await stream.push(page, '{"kind":"acknowledgment","say":["First sentence here.","Second sentence here."');
-  const panel = page.locator('.gd-panel > p');
+  const panel = page.locator('.gd-panel .gd-bubble--ghost > p');
   await expect(panel).toHaveText(['First sentence here.']); // the second has arrived, but waits
   await page.waitForTimeout(300);
   await expect(panel).toHaveText(['First sentence here.']);

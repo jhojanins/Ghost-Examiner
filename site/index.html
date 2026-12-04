@@ -3,9 +3,24 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="data:," />
-    <title>Ghost Examiner</title>
-    <meta name="description" content="Practice conversations with a calm ghost examiner: a job interview, or a defense of your own work." />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 58V28a22 22 0 0 1 44 0v30l-7.3-5-7.3 5-7.4-5-7.3 5-7.4-5z' fill='%23e3fbf4' stroke='%230b1020' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='29' r='7' fill='none' stroke='%23e8a13a' stroke-width='3.5'/%3E%3Ccircle cx='40' cy='29' r='7' fill='none' stroke='%23e8a13a' stroke-width='3.5'/%3E%3Ccircle cx='24' cy='29' r='2.5' fill='%230b1020'/%3E%3Ccircle cx='40' cy='29' r='2.5' fill='%230b1020'/%3E%3Cpath d='M32 45l-7-4v8zM32 45l7-4v8z' fill='%23e8892f' stroke='%230b1020' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
+    <title>Ghost Examiner: practice a conversation with a calm ghost</title>
+    <meta name="description" content="Practice a job interview or the defense of your own work with a calm ghost examiner, by voice or typing, at your own pace. Free, no account, captions always on." />
+    <meta name="theme-color" content="#0b1020" />
+    <!-- Social cards: the image is site/og-image.png (1200x630), drawn from site/og-image.svg. Crawlers need an absolute URL. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Ghost Examiner" />
+    <meta property="og:title" content="Ghost Examiner: practice a conversation with a calm ghost" />
+    <meta property="og:description" content="A job interview, or a defense of your own work. By voice or typing, with live captions and no time limit." />
+    <meta property="og:url" content="https://ghost-examiner-kit.netlify.app/" />
+    <meta property="og:image" content="https://ghost-examiner-kit.netlify.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="The ghost examiner, with round glasses, an orange bow tie and a clipboard, next to the words Ghost Examiner." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Ghost Examiner: practice a conversation with a calm ghost" />
+    <meta name="twitter:description" content="A job interview, or a defense of your own work. By voice or typing, with live captions and no time limit." />
+    <meta name="twitter:image" content="https://ghost-examiner-kit.netlify.app/og-image.png" />
     <!--
       Landing page (design §6, ghost-visual-polish skill): bilingual and works without JavaScript.
       English shows by default; "Español" (#es) switches with CSS :target. One line of script picks
@@ -56,7 +71,7 @@
       .wrap { box-sizing: border-box; max-width: 60rem; margin: 0 auto; padding: 0 var(--space-3); }
       header.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-1) var(--space-2); padding-block: var(--space-2); }
       .brand { margin: 0; font-weight: 700; letter-spacing: -0.01em; }
-      .langs { display: flex; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+      .langs { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
       .langs a {
         display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 var(--space-2);
         border: 2px solid var(--panel-edge); border-radius: 999px; color: var(--text); font-weight: 600; text-decoration: none;
@@ -107,6 +122,46 @@
       @keyframes rise { from { opacity: 0; transform: translateY(8px); } }
       .reveal { animation: rise 220ms ease-out both; }
       .d1 { animation-delay: 80ms; } .d2 { animation-delay: 160ms; } .d3 { animation-delay: 240ms; } .d4 { animation-delay: 320ms; }
+      /*
+       * v3 hero: the ghost floats slowly in a soft glow, a few motes of light drift up around it.
+       * Decorative and away from text. All of it stops with "Pause motion" (a checkbox, so it works
+       * without JavaScript; WCAG 2.2.2) and with prefers-reduced-motion.
+       */
+      .hero { position: relative; }
+      .stage { position: relative; display: grid; place-items: center; width: min(320px, 80vw); aspect-ratio: 1; }
+      .stage::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 210 122 / 0.12), rgb(127 245 212 / 0.06) 55%, transparent); }
+      .stage .ghost { position: relative; animation: rise 220ms ease-out both, bob 7s ease-in-out 400ms infinite alternate; }
+      @keyframes bob { to { transform: translateY(-8px); } }
+      .motes { position: absolute; inset: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+      .motes li { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--mint); opacity: 0; animation: mote 11s ease-in-out infinite; }
+      .motes li:nth-child(even) { background: var(--amber); width: 4px; height: 4px; }
+      .motes li:nth-child(1) { left: 12%; top: 70%; animation-delay: 0s; }
+      .motes li:nth-child(2) { left: 84%; top: 62%; animation-delay: 1.8s; }
+      .motes li:nth-child(3) { left: 22%; top: 30%; animation-delay: 3.6s; animation-duration: 13s; }
+      .motes li:nth-child(4) { left: 76%; top: 24%; animation-delay: 5.4s; }
+      .motes li:nth-child(5) { left: 6%; top: 46%; animation-delay: 7.2s; animation-duration: 14s; }
+      .motes li:nth-child(6) { left: 92%; top: 40%; animation-delay: 9s; }
+      @keyframes mote { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 0.7; } 100% { opacity: 0; transform: translateY(-60px); } }
+      .still { display: inline-flex; white-space: nowrap; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 var(--space-2); border: 2px solid var(--panel-edge); border-radius: 999px; font-weight: 600; cursor: pointer; }
+      .still input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--mint); }
+      .still:has(input:focus-visible) { outline: 3px solid var(--text); outline-offset: 2px; }
+      .still input:focus-visible { outline: none; }
+      body:has(#still:checked) *, body:has(#still:checked) *::before, body:has(#still:checked) *::after { animation: none !important; transition: none !important; }
+      body:has(#still:checked) .motes { display: none; }
+      /* What each app asks of you: the clearest difference between them. */
+      .card .bring { color: var(--text-muted); font-size: 0.9375rem; }
+      .card .bring b { color: var(--text); }
+      /* A still preview of a Ghost Defense turn: the ghost's bubble with a quote, the user's live words. */
+      section.peek { margin-top: var(--space-6); }
+      .chat { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; padding: var(--space-3); border: 1px solid color-mix(in srgb, var(--amber) 30%, var(--panel-edge)); border-radius: var(--radius); background: linear-gradient(180deg, var(--surface-top), var(--surface)); box-shadow: 0 var(--space-1) var(--space-4) rgb(0 0 0 / 0.35); }
+      .bubble { max-width: 88%; margin: 0; padding: var(--space-2); border-radius: var(--radius); }
+      .bubble .who { display: block; color: var(--text-muted); font-size: 0.875rem; font-weight: 600; }
+      .bubble.ghostly { align-self: flex-start; border: 1px solid rgb(107 123 163 / 0.6); border-top-left-radius: 0.25rem; background: rgb(255 255 255 / 0.03); }
+      .bubble.you { align-self: flex-end; border: 1px solid color-mix(in srgb, var(--amber) 55%, var(--panel-edge)); border-top-right-radius: 0.25rem; background: var(--bg-start); }
+      .bubble blockquote { margin: var(--space-1) 0 0; padding: var(--space-1) var(--space-2); border-left: 4px solid var(--amber); border-radius: 0.25rem; background: var(--bg-start); font-style: italic; }
+      .bubble .interim { color: var(--text-muted); font-style: italic; }
+      .chat figcaption { color: var(--text-muted); font-size: 0.875rem; }
+      @media (prefers-reduced-motion: reduce) { .stage .ghost { animation: none; } .motes { display: none; } }
       @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } .card { transition: none; } .card:hover, .card:has(a:focus-visible) { transform: none; } }
       @media (max-width: 30rem) {
         .wrap { padding: 0 var(--space-2); }
@@ -124,12 +179,16 @@
         <ul class="langs" aria-label="Language / Idioma">
           <li><a href="#en" hreflang="en" lang="en">English</a></li>
           <li><a href="#es" hreflang="es" lang="es">Español</a></li>
+          <li><label class="still"><input type="checkbox" id="still" /><span class="en">Pause motion</span><span class="es" lang="es">Pausar movimiento</span></label></li>
         </ul>
       </header>
 
       <div class="hero">
-        <!-- The examiner, rendered from packages/ui/src/Ghost.tsx (v2), still and decorative here. -->
-        <svg class="ghost reveal" viewBox="0 0 240 300" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="0.55" stop-color="#e3fbf4"></stop><stop offset="1" stop-color="#a9e8d6"></stop></linearGradient><radialGradient id="lg-light" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.9"></stop><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"></stop><stop offset="0.8" stop-color="#a9e8d6" stop-opacity="0"></stop><stop offset="1" stop-color="#a9e8d6" stop-opacity="0.75"></stop></radialGradient><radialGradient id="lg-shadow"><stop offset="0" stop-color="#a9e8d6" stop-opacity="0.55"></stop><stop offset="1" stop-color="#a9e8d6" stop-opacity="0"></stop></radialGradient></defs><g class="ge-shadow" aria-hidden="true"><ellipse cx="120" cy="286" rx="78" ry="10" fill="url(#lg-shadow)"></ellipse></g><g class="ge-figure"><path d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z" fill="none" stroke="#ffffff" stroke-width="5" stroke-opacity="0.14" stroke-linejoin="round"></path><path data-part="body" fill="url(#lg)" d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z"></path><path d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z" fill="url(#lg-light)"></path><g data-part="folds" fill="none" stroke="#a9e8d6" stroke-width="2.5" stroke-linecap="round"><path d="M66,206 Q72,230 68,254"></path><path d="M104,222 Q108,242 104,258"></path><path d="M140,230 Q137,246 140,258"></path></g><g data-part="brows" stroke="#0b1020" stroke-width="5.5" stroke-linecap="round" fill="none"><g class="ge-brow ge-brow-left"><path d="M81,77 Q94,72.5 107,75"></path></g><g class="ge-brow ge-brow-right"><path d="M133,75 Q146,72.5 159,77"></path></g></g><g data-part="eye-left" class="ge-eye"><g class="ge-eye-lid"><ellipse cx="95" cy="108" rx="6.5" ry="8.5" fill="#0b1020"></ellipse><circle cx="97.5" cy="104.5" r="2.2" fill="#ffffff"></circle></g></g><g data-part="eye-right" class="ge-eye"><g class="ge-eye-lid"><ellipse cx="145" cy="108" rx="6.5" ry="8.5" fill="#0b1020"></ellipse><circle cx="147.5" cy="104.5" r="2.2" fill="#ffffff"></circle></g></g><g data-part="glasses"><g fill="none" stroke="#0b1020" stroke-width="8" stroke-linecap="round"><circle cx="95" cy="108" r="19"></circle><circle cx="145" cy="108" r="19"></circle><path d="M114,106 Q120,100 126,106"></path><path d="M76,104 L58,98"></path><path d="M164,104 L182,98"></path></g><g fill="none" stroke="#e8a13a" stroke-width="4" stroke-linecap="round"><circle cx="95" cy="108" r="19"></circle><circle cx="145" cy="108" r="19"></circle><path d="M114,106 Q120,100 126,106"></path><path d="M76,104 L58,98"></path><path d="M164,104 L182,98"></path></g></g><g class="ge-glint" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M77.5,101 Q79.5,94.5 85.5,91.5"></path><path d="M127.5,101 Q129.5,94.5 135.5,91.5"></path></g><g data-part="mouth" class="ge-mouth"><g transform="translate(120 151) scale(1.3) translate(-120 -151)"><path data-viseme="rest" d="M107,150 Q120,147.5 133,150" visibility="visible" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="A" d="M111,145 C111,139 129,139 129,145 C129,156 125,162 120,162 C115,162 111,156 111,145 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="E" d="M105,147.5 Q120,143 135,147.5 Q120,154 105,147.5 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="O" d="M112,151 A8,9 0 1,0 128,151 A8,9 0 1,0 112,151 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="U" d="M115.5,151 A4.5,5 0 1,0 124.5,151 A4.5,5 0 1,0 115.5,151 Z" visibility="hidden" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="MBP" d="M110,149 Q120,152.5 130,149 M112,152 Q120,155 128,152" visibility="hidden" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="FV" d="M111,148 Q120,144 129,148 L129,153 Q120,156 111,153 Z M113,147.6 H127 V150.4 H113 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g data-part="bowtie" fill="#e8892f" stroke="#0b1020" stroke-width="2" stroke-linejoin="round"><path d="M120,184 L95,171 Q92,184 95,197 Z"></path><path d="M120,184 L145,171 Q148,184 145,197 Z"></path><path d="M100,178 L111,183 M100,190 L111,185 M140,178 L129,183 M140,190 L129,185" fill="none" stroke-width="1.2"></path><rect x="113" y="177" width="14" height="14" rx="3.5"></rect></g><g data-part="hand-back" fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round"><path d="M148,214 C147,204 157,199 166,202 L176,206 L174,226 C163,230 149,225 148,214 Z"></path></g><g data-part="clipboard" transform="rotate(-6 186 190)" stroke="#0b1020" stroke-linejoin="round"><rect x="158" y="150" width="56" height="78" rx="5" fill="#e8a13a" stroke-width="2"></rect><rect x="163" y="160" width="46" height="63" rx="1.5" fill="#ffffff" stroke-width="1"></rect><path d="M169,172 H192" fill="none" stroke-width="2.2" stroke-linecap="round"></path><path d="M169,182 H203 M169,191 H203 M169,200 H197 M169,209 H201" fill="none" stroke-width="1.2" stroke-linecap="round"></path><rect x="196" y="167" width="8" height="8" rx="1.5" fill="none" stroke-width="1.2"></rect><path d="M197.5,171 L199.5,173.5 L203,168.5" fill="none" stroke-width="1.4" stroke-linecap="round"></path><rect x="173" y="144" width="26" height="12" rx="3" fill="#e3fbf4" stroke-width="2"></rect><circle cx="186" cy="146" r="2.5" fill="#e8a13a" stroke-width="1.5"></circle></g><g data-part="hands" fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round"><path d="M152,211 C154,204 164,202 169,207 C172,211 168,216 161,216 C156,216 152,214 152,211 Z"></path><path d="M207,160 C215,158 221,166 219,176 C218,184 211,188 206,184 L204,176 C202,170 202,162 207,160 Z"></path><path d="M209,171 Q213,172 214,176" fill="none" stroke-width="1.2" stroke-linecap="round"></path></g></g></svg>
+        <!-- The examiner, rendered from packages/ui/src/Ghost.tsx (v2, with the v3 mouth size), decorative here. -->
+        <div class="stage">
+        <ul class="motes" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ul>
+        <svg class="ghost" viewBox="0 0 240 300" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="0.55" stop-color="#e3fbf4"></stop><stop offset="1" stop-color="#a9e8d6"></stop></linearGradient><radialGradient id="lg-light" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.9"></stop><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"></stop><stop offset="0.8" stop-color="#a9e8d6" stop-opacity="0"></stop><stop offset="1" stop-color="#a9e8d6" stop-opacity="0.75"></stop></radialGradient><radialGradient id="lg-shadow"><stop offset="0" stop-color="#a9e8d6" stop-opacity="0.55"></stop><stop offset="1" stop-color="#a9e8d6" stop-opacity="0"></stop></radialGradient></defs><g class="ge-shadow" aria-hidden="true"><ellipse cx="120" cy="286" rx="78" ry="10" fill="url(#lg-shadow)"></ellipse></g><g class="ge-figure"><path d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z" fill="none" stroke="#ffffff" stroke-width="5" stroke-opacity="0.14" stroke-linejoin="round"></path><path data-part="body" fill="url(#lg)" d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z"></path><path d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z" fill="url(#lg-light)"></path><g data-part="folds" fill="none" stroke="#a9e8d6" stroke-width="2.5" stroke-linecap="round"><path d="M66,206 Q72,230 68,254"></path><path d="M104,222 Q108,242 104,258"></path><path d="M140,230 Q137,246 140,258"></path></g><g data-part="brows" stroke="#0b1020" stroke-width="5.5" stroke-linecap="round" fill="none"><g class="ge-brow ge-brow-left"><path d="M81,77 Q94,72.5 107,75"></path></g><g class="ge-brow ge-brow-right"><path d="M133,75 Q146,72.5 159,77"></path></g></g><g data-part="eye-left" class="ge-eye"><g class="ge-eye-lid"><ellipse cx="95" cy="108" rx="6.5" ry="8.5" fill="#0b1020"></ellipse><circle cx="97.5" cy="104.5" r="2.2" fill="#ffffff"></circle></g></g><g data-part="eye-right" class="ge-eye"><g class="ge-eye-lid"><ellipse cx="145" cy="108" rx="6.5" ry="8.5" fill="#0b1020"></ellipse><circle cx="147.5" cy="104.5" r="2.2" fill="#ffffff"></circle></g></g><g data-part="glasses"><g fill="none" stroke="#0b1020" stroke-width="8" stroke-linecap="round"><circle cx="95" cy="108" r="19"></circle><circle cx="145" cy="108" r="19"></circle><path d="M114,106 Q120,100 126,106"></path><path d="M76,104 L58,98"></path><path d="M164,104 L182,98"></path></g><g fill="none" stroke="#e8a13a" stroke-width="4" stroke-linecap="round"><circle cx="95" cy="108" r="19"></circle><circle cx="145" cy="108" r="19"></circle><path d="M114,106 Q120,100 126,106"></path><path d="M76,104 L58,98"></path><path d="M164,104 L182,98"></path></g></g><g class="ge-glint" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M77.5,101 Q79.5,94.5 85.5,91.5"></path><path d="M127.5,101 Q129.5,94.5 135.5,91.5"></path></g><g data-part="mouth" class="ge-mouth"><g transform="translate(120 151) scale(1.45) translate(-120 -151)"><path data-viseme="rest" d="M107,150 Q120,147.5 133,150" visibility="visible" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="A" d="M111,145 C111,139 129,139 129,145 C129,156 125,162 120,162 C115,162 111,156 111,145 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="E" d="M105,147.5 Q120,143 135,147.5 Q120,154 105,147.5 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="O" d="M112,151 A8,9 0 1,0 128,151 A8,9 0 1,0 112,151 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="U" d="M115.5,151 A4.5,5 0 1,0 124.5,151 A4.5,5 0 1,0 115.5,151 Z" visibility="hidden" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="MBP" d="M110,149 Q120,152.5 130,149 M112,152 Q120,155 128,152" visibility="hidden" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="FV" d="M111,148 Q120,144 129,148 L129,153 Q120,156 111,153 Z M113,147.6 H127 V150.4 H113 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g data-part="bowtie" fill="#e8892f" stroke="#0b1020" stroke-width="2" stroke-linejoin="round"><path d="M120,184 L95,171 Q92,184 95,197 Z"></path><path d="M120,184 L145,171 Q148,184 145,197 Z"></path><path d="M100,178 L111,183 M100,190 L111,185 M140,178 L129,183 M140,190 L129,185" fill="none" stroke-width="1.2"></path><rect x="113" y="177" width="14" height="14" rx="3.5"></rect></g><g data-part="hand-back" fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round"><path d="M148,214 C147,204 157,199 166,202 L176,206 L174,226 C163,230 149,225 148,214 Z"></path></g><g data-part="clipboard" transform="rotate(-6 186 190)" stroke="#0b1020" stroke-linejoin="round"><rect x="158" y="150" width="56" height="78" rx="5" fill="#e8a13a" stroke-width="2"></rect><rect x="163" y="160" width="46" height="63" rx="1.5" fill="#ffffff" stroke-width="1"></rect><path d="M169,172 H192" fill="none" stroke-width="2.2" stroke-linecap="round"></path><path d="M169,182 H203 M169,191 H203 M169,200 H197 M169,209 H201" fill="none" stroke-width="1.2" stroke-linecap="round"></path><rect x="196" y="167" width="8" height="8" rx="1.5" fill="none" stroke-width="1.2"></rect><path d="M197.5,171 L199.5,173.5 L203,168.5" fill="none" stroke-width="1.4" stroke-linecap="round"></path><rect x="173" y="144" width="26" height="12" rx="3" fill="#e3fbf4" stroke-width="2"></rect><circle cx="186" cy="146" r="2.5" fill="#e8a13a" stroke-width="1.5"></circle></g><g data-part="hands" fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round"><path d="M152,211 C154,204 164,202 169,207 C172,211 168,216 161,216 C156,216 152,214 152,211 Z"></path><path d="M207,160 C215,158 221,166 219,176 C218,184 211,188 206,184 L204,176 C202,170 202,162 207,160 Z"></path><path d="M209,171 Q213,172 214,176" fill="none" stroke-width="1.2" stroke-linecap="round"></path></g></g></svg>
+        </div>
         <h1 class="reveal d1" translate="no">Ghost Examiner</h1>
         <p class="value reveal d2 en">Practice a conversation with a calm ghost examiner, at your own pace.</p>
         <p class="facts reveal d2 en">A job interview, or a defense of your own work. No account, no time limit.</p>
@@ -144,14 +203,25 @@
           <li class="card interview reveal d3">
             <h3><a href="interview/">Ghost Interview</a></h3>
             <p>Practice a short job interview by voice or typing. Check how your answer was understood, then get keyword-based practice feedback.</p>
+            <p class="bring"><b>You bring:</b> just yourself. The questions are ready.</p>
             <span class="chip">Offline demo</span>
           </li>
           <li class="card defense reveal d3">
             <h3><a href="defense/">Ghost Defense</a></h3>
             <p>Defend your own thesis or project. The ghost asks about your file and quotes it back to you.</p>
+            <p class="bring"><b>You bring:</b> your file (PDF, Word, text or Markdown), or a fictional sample.</p>
             <span class="chip">Offline demo or AI, with your consent</span>
           </li>
         </ul>
+        <section class="peek reveal d4" aria-labelledby="peek-en">
+          <h2 id="peek-en">A conversation, not a quiz</h2>
+          <figure class="chat">
+            <div class="bubble ghostly"><span class="who">The examiner</span>Explain this part in your own words. What is its main point?
+              <blockquote>"Our team of four built a shared study timer for an online study group."</blockquote></div>
+            <p class="bubble you"><span class="who">You are saying:</span>We built a timer so the class could <span class="interim">take real breaks</span></p>
+            <figcaption>A still preview of Ghost Defense with its fictional sample file. Your words appear as you speak, and nothing is sent until you pause or press Send.</figcaption>
+          </figure>
+        </section>
         <section class="how reveal d4" aria-labelledby="how-en">
           <h2 id="how-en">How it works</h2>
           <ol class="steps">
@@ -172,14 +242,25 @@
           <li class="card interview reveal d3">
             <h3><a href="interview/">Entrevista fantasma</a></h3>
             <p>Practica una entrevista de trabajo corta, por voz o escribiendo. Revisa cómo se entendió tu respuesta y recibe comentarios de práctica basados en palabras clave.</p>
+            <p class="bring"><b>Tú traes:</b> solo a ti. Las preguntas ya están listas.</p>
             <span class="chip">Demo sin conexión</span>
           </li>
           <li class="card defense reveal d3">
             <h3><a href="defense/">Defensa fantasma</a></h3>
             <p>Defiende tu propia tesis o proyecto. El fantasma te pregunta sobre tu archivo y te lo cita.</p>
+            <p class="bring"><b>Tú traes:</b> tu archivo (PDF, Word, texto o Markdown), o un ejemplo ficticio.</p>
             <span class="chip">Demo sin conexión o IA, con tu consentimiento</span>
           </li>
         </ul>
+        <section class="peek reveal d4" aria-labelledby="peek-es">
+          <h2 id="peek-es">Una conversación, no un cuestionario</h2>
+          <figure class="chat">
+            <div class="bubble ghostly"><span class="who">El examinador</span>Explica esta parte con tus palabras. ¿Cuál es su idea principal?
+              <blockquote>«Nuestro equipo de cuatro personas armó un sistema de riego para el huerto de la escuela.»</blockquote></div>
+            <p class="bubble you"><span class="who">Estás diciendo:</span>Armamos un riego automático para que el huerto <span class="interim">no se secara en vacaciones</span></p>
+            <figcaption>Una vista fija de la Defensa fantasma con su archivo de ejemplo ficticio. Tus palabras aparecen mientras hablas, y no se envía nada hasta que haces una pausa o pulsas Enviar.</figcaption>
+          </figure>
+        </section>
         <section class="how reveal d4" aria-labelledby="how-es">
           <h2 id="how-es">Cómo funciona</h2>
           <ol class="steps">

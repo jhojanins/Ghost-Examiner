@@ -85,10 +85,24 @@ h3 {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color var(--lift) ease-out;
+  transition:
+    background-color var(--lift) ease-out,
+    transform 80ms ease-out;
 }
 .ge-button:hover {
   background: rgb(255 255 255 / 0.06);
+}
+/* v3: a small press, so a click or Enter feels received. Off with reduced motion or Pause motion. */
+.ge-button:active {
+  transform: translateY(1px) scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ge-button:active {
+    transform: none;
+  }
+}
+:root:has(.ge-ghost[data-reduced-motion='true']) .ge-button:active {
+  transform: none;
 }
 /* --on-accent on --accent is 14.4:1. */
 .ge-button--primary {

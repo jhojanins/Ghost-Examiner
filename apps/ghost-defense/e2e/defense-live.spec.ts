@@ -147,7 +147,7 @@ async function next(page: Page, lang: Lang) {
   await tabTo(page, page.getByRole('button', { name: T[lang].next }));
   await page.keyboard.press('Enter');
 }
-const replyText = (page: Page) => page.locator('.gd-panel > p');
+const replyText = (page: Page) => page.locator('.gd-panel .gd-bubble--ghost > p');
 const quoteText = (page: Page) => page.locator('.gd-panel .ge-quote-text');
 
 test.beforeEach(async ({ page }) => {

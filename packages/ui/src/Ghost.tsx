@@ -88,6 +88,11 @@ export function Ghost({ pose, locale, ref }: GhostProps) {
             <stop offset="0.8" stopColor={MINT_DARK} stopOpacity="0" />
             <stop offset="1" stopColor={MINT_DARK} stopOpacity="0.75" />
           </radialGradient>
+          {/* Ghost v3: a soft glow around the figure; Ghost.css brightens it slowly while the ghost speaks. */}
+          <radialGradient id={`${gradientId}-halo`}>
+            <stop offset="0.35" stopColor={WHITE} stopOpacity="0.16" />
+            <stop offset="1" stopColor={WHITE} stopOpacity="0" />
+          </radialGradient>
           <radialGradient id={`${gradientId}-shadow`}>
             <stop offset="0" stopColor={MINT_DARK} stopOpacity="0.55" />
             <stop offset="1" stopColor={MINT_DARK} stopOpacity="0" />
@@ -97,96 +102,106 @@ export function Ghost({ pose, locale, ref }: GhostProps) {
         <g className="ge-shadow" aria-hidden="true">
           <ellipse cx="120" cy="286" rx="78" ry="10" fill={`url(#${gradientId}-shadow)`} />
         </g>
+        <g className="ge-halo" aria-hidden="true">
+          <ellipse cx="120" cy="150" rx="118" ry="140" fill={`url(#${gradientId}-halo)`} />
+        </g>
         <g className="ge-figure">
-          {/* A faint edge glow: a thin, see-through stroke behind the body. */}
-          <path d={BODY} fill="none" stroke={WHITE} strokeWidth="5" strokeOpacity="0.14" strokeLinejoin="round" />
-          <path data-part="body" fill={`url(#${gradientId})`} d={BODY} />
-          <path d={BODY} fill={`url(#${gradientId}-light)`} />
-          {/* Cloth folds: three soft lines toward the hem. */}
-          <g data-part="folds" fill="none" stroke={MINT_DARK} strokeWidth="2.5" strokeLinecap="round">
-            <path d="M66,206 Q72,230 68,254" />
-            <path d="M104,222 Q108,242 104,258" />
-            <path d="M140,230 Q137,246 140,258" />
-          </g>
-          <g data-part="brows" stroke={INK} strokeWidth="5.5" strokeLinecap="round" fill="none">
-            <g className="ge-brow ge-brow-left">
-              <path d="M81,77 Q94,72.5 107,75" />
+          {/* Ghost v3: a slow idle sway of the whole figure, inside the activity tilt and lean. */}
+          <g className="ge-sway">
+            {/* A faint edge glow: a thin, see-through stroke behind the body. */}
+            <path d={BODY} fill="none" stroke={WHITE} strokeWidth="5" strokeOpacity="0.14" strokeLinejoin="round" />
+            <path data-part="body" fill={`url(#${gradientId})`} d={BODY} />
+            <path d={BODY} fill={`url(#${gradientId}-light)`} />
+            {/* Cloth folds: three soft lines toward the hem. */}
+            <g data-part="folds" className="ge-folds" fill="none" stroke={MINT_DARK} strokeWidth="2.5" strokeLinecap="round">
+              <path d="M66,206 Q72,230 68,254" />
+              <path d="M104,222 Q108,242 104,258" />
+              <path d="M140,230 Q137,246 140,258" />
             </g>
-            <g className="ge-brow ge-brow-right">
-              <path d="M133,75 Q146,72.5 159,77" />
+            <g data-part="brows" stroke={INK} strokeWidth="5.5" strokeLinecap="round" fill="none">
+              <g className="ge-brow ge-brow-left">
+                <path d="M81,77 Q94,72.5 107,75" />
+              </g>
+              <g className="ge-brow ge-brow-right">
+                <path d="M133,75 Q146,72.5 159,77" />
+              </g>
             </g>
-          </g>
-          <g data-part="eye-left" className="ge-eye">
-            <g className="ge-eye-lid">
-              <ellipse cx="95" cy="108" rx="6.5" ry="8.5" fill={INK} />
-              <circle cx="97.5" cy="104.5" r="2.2" fill={WHITE} />
+            <g data-part="eye-left" className="ge-eye">
+              <g className="ge-gaze">
+                <g className="ge-eye-lid">
+                  <ellipse cx="95" cy="108" rx="6.5" ry="8.5" fill={INK} />
+                  <circle cx="97.5" cy="104.5" r="2.2" fill={WHITE} />
+                </g>
+              </g>
             </g>
-          </g>
-          <g data-part="eye-right" className="ge-eye">
-            <g className="ge-eye-lid">
-              <ellipse cx="145" cy="108" rx="6.5" ry="8.5" fill={INK} />
-              <circle cx="147.5" cy="104.5" r="2.2" fill={WHITE} />
+            <g data-part="eye-right" className="ge-eye">
+              <g className="ge-gaze">
+                <g className="ge-eye-lid">
+                  <ellipse cx="145" cy="108" rx="6.5" ry="8.5" fill={INK} />
+                  <circle cx="147.5" cy="104.5" r="2.2" fill={WHITE} />
+                </g>
+              </g>
             </g>
-          </g>
-          <g data-part="glasses">
-            <GlassesFrame color={INK} width={8} />
-            <GlassesFrame color={GLASSES} width={4} />
-          </g>
-          {/* A tiny glint on each frame's upper left; Ghost.css brightens it now and then, slowly. */}
-          <g className="ge-glint" fill="none" stroke={WHITE} strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
-            <path d="M77.5,101 Q79.5,94.5 85.5,91.5" />
-            <path d="M127.5,101 Q129.5,94.5 135.5,91.5" />
-          </g>
-          <g data-part="mouth" className="ge-mouth">
-            {/* Drawn 1.3 times larger around the mouth's center, so each shape reads at 160 px. */}
-            <g transform="translate(120 151) scale(1.3) translate(-120 -151)">
-              {(Object.keys(MOUTHS) as Viseme[]).map((viseme) => {
-                const { d, filled, ring } = MOUTHS[viseme];
-                return (
-                  <path
-                    key={viseme}
-                    data-viseme={viseme}
-                    d={d}
-                    visibility={viseme === pose.viseme ? 'visible' : 'hidden'}
-                    fill={filled ? INK : 'none'}
-                    fillRule="evenodd"
-                    stroke={INK}
-                    strokeWidth={filled ? '2' : ring ? '3' : '3.5'}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                );
-              })}
+            <g data-part="glasses">
+              <GlassesFrame color={INK} width={8} />
+              <GlassesFrame color={GLASSES} width={4} />
             </g>
-          </g>
-          <g data-part="bowtie" fill={BOWTIE} stroke={INK} strokeWidth="2" strokeLinejoin="round">
-            <path d="M120,184 L95,171 Q92,184 95,197 Z" />
-            <path d="M120,184 L145,171 Q148,184 145,197 Z" />
-            <path d="M100,178 L111,183 M100,190 L111,185 M140,178 L129,183 M140,190 L129,185" fill="none" strokeWidth="1.2" />
-            <rect x="113" y="177" width="14" height="14" rx="3.5" />
-          </g>
-          {/* The lower mitten sits behind the board; only its thumb comes over the front edge. */}
-          <g data-part="hand-back" fill={MINT} stroke={INK} strokeWidth="1.8" strokeLinejoin="round">
-            <path d="M148,214 C147,204 157,199 166,202 L176,206 L174,226 C163,230 149,225 148,214 Z" />
-          </g>
-          {/* Held at the lower right, tilted a little: a hardboard with a metal clip and a sheet. */}
-          <g data-part="clipboard" transform="rotate(-6 186 190)" stroke={INK} strokeLinejoin="round">
-            <rect x="158" y="150" width="56" height="78" rx="5" fill={GLASSES} strokeWidth="2" />
-            <rect x="163" y="160" width="46" height="63" rx="1.5" fill={WHITE} strokeWidth="1" />
-            <path d="M169,172 H192" fill="none" strokeWidth="2.2" strokeLinecap="round" />
-            <path d="M169,182 H203 M169,191 H203 M169,200 H197 M169,209 H201" fill="none" strokeWidth="1.2" strokeLinecap="round" />
-            <rect x="196" y="167" width="8" height="8" rx="1.5" fill="none" strokeWidth="1.2" />
-            <path d="M197.5,171 L199.5,173.5 L203,168.5" fill="none" strokeWidth="1.4" strokeLinecap="round" />
-            {/* The clip: a plate with a hanging ring. */}
-            <rect x="173" y="144" width="26" height="12" rx="3" fill={MINT} strokeWidth="2" />
-            <circle cx="186" cy="146" r="2.5" fill={GLASSES} strokeWidth="1.5" />
-          </g>
-          <g data-part="hands" fill={MINT} stroke={INK} strokeWidth="1.8" strokeLinejoin="round">
-            {/* Thumb of the lower hand, over the board's front edge. */}
-            <path d="M152,211 C154,204 164,202 169,207 C172,211 168,216 161,216 C156,216 152,214 152,211 Z" />
-            {/* Upper hand at the side, fingers wrapped round the edge. */}
-            <path d="M207,160 C215,158 221,166 219,176 C218,184 211,188 206,184 L204,176 C202,170 202,162 207,160 Z" />
-            <path d="M209,171 Q213,172 214,176" fill="none" strokeWidth="1.2" strokeLinecap="round" />
+            {/* A tiny glint on each frame's upper left; Ghost.css brightens it now and then, slowly. */}
+            <g className="ge-glint" fill="none" stroke={WHITE} strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+              <path d="M77.5,101 Q79.5,94.5 85.5,91.5" />
+              <path d="M127.5,101 Q129.5,94.5 135.5,91.5" />
+            </g>
+            <g data-part="mouth" className="ge-mouth">
+              {/* Drawn 1.45 times larger around the mouth's center, so each shape reads clearly at 160 px (v3). */}
+              <g transform="translate(120 151) scale(1.45) translate(-120 -151)">
+                {(Object.keys(MOUTHS) as Viseme[]).map((viseme) => {
+                  const { d, filled, ring } = MOUTHS[viseme];
+                  return (
+                    <path
+                      key={viseme}
+                      data-viseme={viseme}
+                      d={d}
+                      visibility={viseme === pose.viseme ? 'visible' : 'hidden'}
+                      fill={filled ? INK : 'none'}
+                      fillRule="evenodd"
+                      stroke={INK}
+                      strokeWidth={filled ? '2' : ring ? '3' : '3.5'}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  );
+                })}
+              </g>
+            </g>
+            <g data-part="bowtie" fill={BOWTIE} stroke={INK} strokeWidth="2" strokeLinejoin="round">
+              <path d="M120,184 L95,171 Q92,184 95,197 Z" />
+              <path d="M120,184 L145,171 Q148,184 145,197 Z" />
+              <path d="M100,178 L111,183 M100,190 L111,185 M140,178 L129,183 M140,190 L129,185" fill="none" strokeWidth="1.2" />
+              <rect x="113" y="177" width="14" height="14" rx="3.5" />
+            </g>
+            {/* The lower mitten sits behind the board; only its thumb comes over the front edge. */}
+            <g data-part="hand-back" fill={MINT} stroke={INK} strokeWidth="1.8" strokeLinejoin="round">
+              <path d="M148,214 C147,204 157,199 166,202 L176,206 L174,226 C163,230 149,225 148,214 Z" />
+            </g>
+            {/* Held at the lower right, tilted a little: a hardboard with a metal clip and a sheet. */}
+            <g data-part="clipboard" transform="rotate(-6 186 190)" stroke={INK} strokeLinejoin="round">
+              <rect x="158" y="150" width="56" height="78" rx="5" fill={GLASSES} strokeWidth="2" />
+              <rect x="163" y="160" width="46" height="63" rx="1.5" fill={WHITE} strokeWidth="1" />
+              <path d="M169,172 H192" fill="none" strokeWidth="2.2" strokeLinecap="round" />
+              <path d="M169,182 H203 M169,191 H203 M169,200 H197 M169,209 H201" fill="none" strokeWidth="1.2" strokeLinecap="round" />
+              <rect x="196" y="167" width="8" height="8" rx="1.5" fill="none" strokeWidth="1.2" />
+              <path d="M197.5,171 L199.5,173.5 L203,168.5" fill="none" strokeWidth="1.4" strokeLinecap="round" />
+              {/* The clip: a plate with a hanging ring. */}
+              <rect x="173" y="144" width="26" height="12" rx="3" fill={MINT} strokeWidth="2" />
+              <circle cx="186" cy="146" r="2.5" fill={GLASSES} strokeWidth="1.5" />
+            </g>
+            <g data-part="hands" fill={MINT} stroke={INK} strokeWidth="1.8" strokeLinejoin="round">
+              {/* Thumb of the lower hand, over the board's front edge. */}
+              <path d="M152,211 C154,204 164,202 169,207 C172,211 168,216 161,216 C156,216 152,214 152,211 Z" />
+              {/* Upper hand at the side, fingers wrapped round the edge. */}
+              <path d="M207,160 C215,158 221,166 219,176 C218,184 211,188 206,184 L204,176 C202,170 202,162 207,160 Z" />
+              <path d="M209,171 Q213,172 214,176" fill="none" strokeWidth="1.2" strokeLinecap="round" />
+            </g>
           </g>
         </g>
         {/* Listening and thinking looks (batch 2): static marks that fade in, never move or flash. */}

@@ -32,3 +32,34 @@
 .gi-panel > p {
   margin: 0 0 var(--space-2);
 }
+
+/* v3: the ghost stands in a soft mint spotlight (the accent at 8% at its centre, about #172a34:
+   --text-muted on it is 9.9:1; the captions keep their own --surface fill). */
+.gi-stage {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  border-radius: calc(var(--radius) * 2);
+  background: radial-gradient(closest-side at 50% 40%, color-mix(in srgb, var(--accent) 8%, transparent), transparent);
+}
+@media (min-width: 48rem) {
+  .gi-ghost {
+    width: 220px;
+  }
+}
+/* Where this app sits: one of two on the kit. --text-muted on the card is 9.8:1. */
+.gi-kit {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}
+.gi-kit a {
+  color: var(--accent);
+  text-underline-offset: 0.2em;
+}
+/* At 320x700 the answer field must fit without scrolling (task 19b): no spotlight padding there. */
+@media (max-width: 30rem) {
+  .gi-stage {
+    padding: 0;
+  }
+}
+.gi-kit {
+  margin: var(--space-2) 0 0;
+}

@@ -310,3 +310,114 @@
     transform: scale(2.4);
   }
 }
+
+/*
+ * v3 (demo polish): the session as a call. The ghost stands in a soft spotlight; the captions are
+ * its speech bubble, with a small tail toward it. The spotlight is the accent at 9% at its centre,
+ * about #1f2028: --text-muted on it is 10.6:1 and the captions keep their own --surface fill.
+ */
+.gd-session .gd-stage {
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border-radius: calc(var(--radius) * 2);
+  background: radial-gradient(closest-side at 50% 38%, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
+}
+@media (min-width: 64rem) {
+  .gd-session {
+    grid-template-columns: 20rem minmax(0, 1fr);
+    /* The turn is to the ghost's right: it looks there while listening (Ghost.css, v3). */
+    --ge-look-x: 3.5px;
+    --ge-look-y: 1px;
+  }
+  .gd-session .gd-ghost {
+    width: 240px;
+  }
+  .gd-session ~ .ge-transcript {
+    margin-left: calc(20rem + var(--space-4));
+  }
+}
+/* Listening: a pill near the ghost, with the calm rings inside. --accent on --surface is 13.0:1. */
+.gd-listening {
+  padding: 0.25rem var(--space-2) 0.25rem 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--panel-edge));
+  border-radius: 999px;
+  background: var(--surface);
+}
+.gd-rings {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+/* The countdown: a still ring with the number, the words and Cancel. Never drains, never red. */
+.gd-countdown {
+  width: fit-content;
+  margin-left: auto;
+  padding: 0.25rem 0.25rem 0.25rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--panel-edge));
+  border-radius: 999px;
+  background: var(--bg-start);
+}
+/* --text on --bg-start is 18.1:1; the ring is the accent (11.3:1 there, WCAG 1.4.11 asks 3:1). */
+.gd-countdown-ring {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* New bubbles and the countdown arrive with a short rise (transform only, so text contrast never dips). */
+.gd-bubble--user,
+.gd-countdown {
+  animation: gd-rise 180ms ease-out;
+}
+@keyframes gd-rise {
+  from {
+    transform: translateY(6px) scale(0.98);
+  }
+}
+/* "Prefer to type?": a chevron that turns when open. */
+.gd-type > summary {
+  gap: 0.5rem;
+}
+.gd-type > summary::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease-out;
+}
+.gd-type[open] > summary::before {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-type > summary::before {
+    transition: none;
+  }
+}
+/* In the call, the session controls (pause, mic, skip, end) are quieter than the answer controls:
+   a --panel-edge border (4.1:1 on --surface) instead of the accent. */
+.gd-panel--chat > .gd-actions:last-child .ge-button:not(.ge-button--primary) {
+  border-color: var(--panel-edge);
+}
+.gd-pause select {
+  border-color: var(--panel-edge);
+}
+/* Waiting for the examiner: three calm dots before the line, fading slowly (1.6 s; never a flash). */
+.gd-wait [aria-live] > p:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  background: radial-gradient(circle, var(--accent) 45%, transparent 50%) 0 50% / 0.5rem 0.5rem repeat-x;
+  animation: gd-dots 1.6s ease-in-out infinite alternate;
+}
+@keyframes gd-dots {
+  from {
+    opacity: 0.35;
+  }
+}

@@ -349,3 +349,10 @@ Mutation checks on the demo heuristic and evaluator (9 changes, all caught): "at
 | P29 | `packages/core/src/engine/reduce.dynamic.prop.test.ts` | In dynamic sessions each main question gets at most one follow-up; at most N main and N follow-up replies are requested; nothing is evaluated without `confirm` |
 
 P23, P24, P28 and P29 were logged in the timeline rows of tasks 1 to 3 and added to this table with task 11. Mutation counts per task are in the timeline rows.
+
+## Work with other tools
+Disclosure: work done outside Kiro, so judges can see what Kiro did and what it did not.
+
+| Date | Tool | What | Why |
+|---|---|---|---|
+| 2026-12-04 | Claude Code (Anthropic), on the local branch `polish` | Front-end polish for the demo video, following this repo's steering and skills (`ghost-visual-polish`, `ghost-svg-animation`, `a11y-review`, `ghost-persona`): Ghost v3 (gaze toward the conversation, halo, idle sway and cloth folds, clearer lean and tilt, mouth 1.45x), the Defense call layout (spotlight, captions as the ghost's bubble, a still countdown ring that never drains, reply bubble, quieter session controls), the landing (CSS motes, no-JS Pause motion, You bring lines, conversation preview, Open Graph/Twitter tags, `site/og-image.svg` rendered to `og-image.png`, SVG favicon), Interview (spotlight, intro copy, link to both practices) and button press feedback. No new dependencies; prompts, proxy, pause-send logic and guards unchanged. Screenshots: `docs/screenshots/v3-before-*` and `v3-after-*`, plus `v3-ghost-160px-sheet.png`. | A time-boxed visual pass before recording the demo video, done by the owner's choice outside Kiro to save Kiro credits. Verified with typecheck, lint, 832 unit tests, the build key scan, the full e2e suite (61 tests, axe included) on one worker, and axe on the landing in EN/ES with both motion settings. |

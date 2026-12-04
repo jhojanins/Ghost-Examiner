@@ -221,6 +221,10 @@ function Session({ handle, keyboard, demo, motionPaused, onMotionChange, onResta
         >
           {m['intro.start']}
         </button>
+        {/* The landing page sits one level up, on the site and on the Pages mirror alike. After Start, so Start stays above the fold at 320x700. */}
+        <p className="gi-kit">
+          {m['intro.kit']} <a href="../">{m['intro.kit.link']}</a>
+        </p>
       </section>
     );
   } else if (phase === 'asking' || phase === 'answering') {
