@@ -15,6 +15,8 @@ export interface EvaluateInput {
 interface RequestBase {
   locale: Locale;
   maxOutputTokens: number;
+  /** The defense tasks for a job interview: the "file" is the role and the candidate's notes. */
+  kind?: 'interview';
 }
 /** One request per task, each with its own input shape. */
 export type LLMRequest =

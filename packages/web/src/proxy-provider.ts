@@ -37,7 +37,7 @@ export function createProxyProvider(deps: ProxyProviderDeps = {}): LLMProvider {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       credentials: 'same-origin',
-      body: JSON.stringify({ task: req.task, locale: req.locale, input: req.input }),
+      body: JSON.stringify({ task: req.task, locale: req.locale, ...(req.kind && { kind: req.kind }), input: req.input }),
       signal,
     });
   return {

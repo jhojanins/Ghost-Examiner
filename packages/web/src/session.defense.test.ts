@@ -308,6 +308,19 @@ describe('session runtime: dynamic (ghost-defense-live) sessions', () => {
     expect(s.view().defense).toEqual({ mode: 'mixed', replyFrom: 'demo' });
     expect(setup(createDemoProvider()).view().defense).toEqual({ mode: 'demo' });
   });
+  it('an interview session (kind "interview") sends the kind with every request; a defense session never does', async () => {
+    const { provider, calls } = scripted({ 'defense-questions': fourQuestions, 'defense-reply': () => ({ kind: 'acknowledgment', say: ['Good.'] }) });
+    const s = setup(provider, { defense: { provider, excerpts, fileLang: 'en', kind: 'interview' } });
+    await s.begin();
+    await s.answer('Because of the peak.');
+    s.handle.dispatch({ type: 'end' });
+    await flush();
+    expect(calls.map((c) => c.task)).toEqual(['defense-questions', 'defense-reply', 'defense-summary']);
+    expect(calls.every((c) => c.kind === 'interview')).toBe(true);
+    const plain = scripted({ 'defense-questions': fourQuestions });
+    await setup(plain.provider).begin();
+    expect(plain.calls.every((c) => !('kind' in c))).toBe(true);
+  });
   describe('silent retries of a failed reply (1.5 s, then 3 s)', () => {
     /** Fires the next pending timer of `ms`, as the clock would. */
     const fire = async (s: ReturnType<typeof setup>, ms: number) => {

@@ -86,11 +86,13 @@ function inputOf(task: DefenseRequest['task'], input: unknown): DefenseRequest['
 /** Checks a parsed JSON body. Never throws. */
 export function parseDefenseRequest(body: unknown): ParsedRequest {
   try {
-    if (!hasKeys(body, ['task', 'locale', 'input'])) return { ok: false, reason: 'shape' };
+    const interview = isPlain(body) && Object.hasOwn(body, 'kind');
+    if (!hasKeys(body, interview ? ['task', 'locale', 'kind', 'input'] : ['task', 'locale', 'input'])) return { ok: false, reason: 'shape' };
+    if (interview && body.kind !== 'interview') return { ok: false, reason: 'shape' };
     const { task, locale } = body;
     if (task !== 'defense-questions' && task !== 'defense-reply' && task !== 'defense-summary') return { ok: false, reason: 'task' };
     if (locale !== 'en' && locale !== 'es') return { ok: false, reason: 'locale' };
-    const value = { task, locale: locale as Locale, maxOutputTokens: MAX_OUTPUT_TOKENS[task], input: inputOf(task, body.input) } as DefenseRequest;
+    const value = { task, locale: locale as Locale, maxOutputTokens: MAX_OUTPUT_TOKENS[task], ...(interview && { kind: 'interview' }), input: inputOf(task, body.input) } as DefenseRequest;
     return { ok: true, value };
   } catch (e) {
     if (e instanceof Problem) return { ok: false, reason: e.reason };

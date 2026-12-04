@@ -47,7 +47,7 @@ export interface SessionDeps {
    */
   unavailable?: readonly InputMethodId[];
   /** Dynamic packs (ghost-defense-live): the provider chain and the user's file, already split. */
-  defense?: { provider: LLMProvider; excerpts: readonly Excerpt[]; fileLang: Locale };
+  defense?: { provider: LLMProvider; excerpts: readonly Excerpt[]; fileLang: Locale; kind?: 'interview' };
   /** Runs `fn` after `ms` and returns a cancel function; for the waiting line. Defaults to `setTimeout`. */
   schedule?: (fn: () => void, ms: number) => () => void;
   /** Waits before each silent retry of a failed AI reply; one retry per entry. Defaults to 1.5 s, then 3 s. */
@@ -284,6 +284,7 @@ export function createSession(deps: SessionDeps): SessionHandle {
     const req: LLMRequest = {
       task: 'defense-questions',
       locale,
+      ...(defense.kind && { kind: defense.kind }),
       maxOutputTokens: MAX_OUTPUT_TOKENS['defense-questions'],
       input: { excerpts: asInput(selectExcerpts(defense.excerpts, { budget: EXCERPT_BUDGET })), count, fileLang: defense.fileLang },
     };
@@ -309,6 +310,7 @@ export function createSession(deps: SessionDeps): SessionHandle {
     const req: LLMRequest = {
       task: 'defense-reply',
       locale,
+      ...(defense.kind && { kind: defense.kind }),
       maxOutputTokens: MAX_OUTPUT_TOKENS['defense-reply'],
       input: {
         excerpts: asInput(selectExcerpts(defense.excerpts, { budget: EXCERPT_BUDGET, ...(around !== undefined && { around }) })),
@@ -469,6 +471,7 @@ export function createSession(deps: SessionDeps): SessionHandle {
     const req: LLMRequest = {
       task: 'defense-summary',
       locale,
+      ...(defense.kind && { kind: defense.kind }),
       maxOutputTokens: MAX_OUTPUT_TOKENS['defense-summary'],
       input: {
         turns: turns.map((t) => ({ ...t, answer: t.answer.slice(0, SUMMARY_ANSWER_MAX) })),

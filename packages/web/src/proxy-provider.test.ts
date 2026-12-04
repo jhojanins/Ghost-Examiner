@@ -83,6 +83,12 @@ describe('ProxyProvider.stream (design §4.2, task 22)', () => {
       { status: 200 },
     );
   };
+  it('sends kind "interview" when the request has it, on both endpoints', async () => {
+    const { provider, calls } = proxy(async () => new Response('{"kind":"acknowledgment","say":["Good."]}', { status: 200 }));
+    await provider.complete({ ...reply, kind: 'interview' });
+    await provider.stream!({ ...reply, kind: 'interview' }, () => {});
+    for (const c of calls) expect(JSON.parse(String(c.init.body))).toEqual({ task: reply.task, locale: reply.locale, kind: 'interview', input: reply.input });
+  });
   it('posts the same body to /api/llm/stream and delivers each chunk as it arrives, then the whole text', async () => {
     const { provider, calls } = proxy(async () => chunked(['{"kind":"ackno', 'wledgment","say":["Gu', 'ay é."]}']));
     const seen: string[] = [];

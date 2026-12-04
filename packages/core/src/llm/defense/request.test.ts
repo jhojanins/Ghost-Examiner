@@ -73,3 +73,20 @@ describe('parseDefenseRequest (design §3.2 and §5: the proxy re-checks every i
     expect(reason({ ...bodies.reply, input: { ...bodies.reply.input, question: '   ' } })).toBe('input');
   });
 });
+
+describe('parseDefenseRequest: the interview kind (ghost-interview with AI)', () => {
+  it('accepts kind "interview" on every task and keeps it; any other kind is a shape problem', () => {
+    for (const body of Object.values(bodies)) {
+      const r = parseDefenseRequest({ ...clone(body), kind: 'interview' });
+      expect(r.ok && r.value.kind).toBe('interview');
+    }
+    expect(parseDefenseRequest(clone(bodies.reply)).ok && 'kind' in (parseDefenseRequest(clone(bodies.reply)) as { value: object }).value).toBe(false);
+    for (const kind of ['defense', 'INTERVIEW', 1, null]) expect(reason({ ...clone(bodies.questions), kind })).toBe('shape');
+    expect(reason({ ...clone(bodies.questions), kind: 'interview', extra: 1 })).toBe('shape');
+  });
+  it('keeps the same input checks and size caps', () => {
+    const big = clone(bodies.reply);
+    big.input.answer = 'x'.repeat(2001);
+    expect(reason({ ...big, kind: 'interview' })).toBe('too-large');
+  });
+});

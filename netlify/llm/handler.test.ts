@@ -583,3 +583,19 @@ describe('Edge Function /api/llm: Groq as the automatic second provider', () => 
     expect(groqCall(calls)).toBeUndefined();
   });
 });
+
+
+describe('Edge Function /api/llm: the interview kind', () => {
+  it('accepts kind "interview" with the same checks, and sends Gemini the interview prompt', async () => {
+    const { deps, calls } = setup();
+    const r = await handleLlm(post({ ...BODIES['defense-reply'], kind: 'interview' }), deps);
+    expect(r.status).toBe(200);
+    expect(String(calls[0].init.body)).toContain('practice job interview');
+    expect((await handleLlm(post({ ...BODIES['defense-reply'], kind: 'other' }), setup().deps)).status).toBe(400);
+  });
+  it('a defense request still gets the defense prompt', async () => {
+    const { deps, calls } = setup();
+    await handleLlm(post(BODIES['defense-reply']), deps);
+    expect(String(calls[0].init.body)).not.toContain('practice job interview');
+  });
+});
