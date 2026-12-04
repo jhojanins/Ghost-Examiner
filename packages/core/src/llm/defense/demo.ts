@@ -20,7 +20,7 @@ function contentWords(s: string): Set<string> {
 }
 
 /** Sentences of an excerpt's body (heading lines left out), each a raw slice of the excerpt, cut to a quotable length. */
-function sentences(excerpt: ExcerptInput): string[] {
+export function sentences(excerpt: ExcerptInput): string[] {
   const body = excerpt.text
     .split('\n')
     .filter((line) => !/^\s*#/.test(line))

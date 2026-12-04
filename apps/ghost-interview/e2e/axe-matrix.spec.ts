@@ -2,6 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { installFakeRecognition } from '@ghost-examiner/web/testing/speech-recognition';
 import { installFakeSpeech } from '@ghost-examiner/web/testing/speech-synthesis';
+import { T as F } from './flow';
 
 /**
  * The full axe matrix (spec a task 38, Req 12.3): every slice screen and the ghost-defense intro screen,
@@ -69,35 +70,44 @@ function watchErrors(page: Page) {
 for (const lang of ['en', 'es'] as const) {
   const t = T[lang];
 
-  test(`ghost-interview in ${lang}: intro, privacy notice, answering, confirming, feedback, end`, async ({ page }) => {
+  test(`ghost-interview in ${lang}: intro, privacy notice, setup, consent, answering, confirming, reply, summary`, async ({ page }) => {
     const errors = watchErrors(page);
     const found: string[] = [];
+    const f = F[lang];
     await page.goto('');
     if (lang === 'es') await page.getByRole('button', { name: 'Español' }).press('Enter');
     await expect(page.locator('html')).toHaveAttribute('lang', lang);
     found.push(...(await matrix(page, 'intro')));
 
-    await page.getByRole('button', { name: t.start }).press('Enter');
+    await page.getByRole('button', { name: f.type, exact: true }).press('Enter');
     await expect(page.getByRole('dialog', { name: t.privacy })).toBeVisible();
     found.push(...(await matrix(page, 'privacy notice')));
 
     await page.getByRole('button', { name: t.accept }).press('Enter');
-    await expect(page.locator('.ge-transcript-list li')).toHaveCount(2, { timeout: 10_000 }); // the question has played
+    await expect(page.getByRole('textbox', { name: f.role, exact: true })).toBeVisible();
+    found.push(...(await matrix(page, 'setup')));
+    await page.getByRole('textbox', { name: f.role, exact: true }).fill('Barista');
+    await page.getByRole('button', { name: f.continue, exact: true }).press('Enter');
+    await expect(page.getByRole('button', { name: f.offline })).toBeVisible();
+    found.push(...(await matrix(page, 'consent')));
+
+    await page.getByRole('button', { name: f.offline }).press('Enter');
+    await expect(page.locator('.ge-transcript-list li')).toHaveCount(2, { timeout: 10_000 }); // the greeting and the question have played
     found.push(...(await matrix(page, 'answering')));
 
     const field = page.getByRole('textbox', { name: t.field });
     await field.fill(t.answer);
     await field.press('Control+Enter');
-    await expect(page.getByRole('region', { name: t.confirm })).toBeVisible();
+    await expect(page.getByRole('region', { name: f.confirm })).toBeVisible();
     found.push(...(await matrix(page, 'confirming')));
 
-    await page.getByRole('button', { name: t.confirmButton }).press('Enter');
-    await expect(page.getByRole('region', { name: t.feedback })).toBeVisible();
-    found.push(...(await matrix(page, 'feedback')));
+    await page.getByRole('button', { name: f.send }).press('Enter');
+    await expect(page.getByRole('region', { name: f.reply })).toBeVisible();
+    found.push(...(await matrix(page, 'reply')));
 
-    await page.getByRole('button', { name: t.next }).press('Enter');
-    await expect(page.getByRole('heading', { level: 2, name: t.end })).toBeVisible();
-    found.push(...(await matrix(page, 'end')));
+    await page.getByRole('button', { name: f.end }).press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: f.summary })).toBeVisible();
+    found.push(...(await matrix(page, 'summary')));
 
     expect(found).toEqual([]);
     expect(errors).toEqual([]);

@@ -8,12 +8,11 @@ const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 const LINES = {
   greeting: "Good evening. I'm your examiner tonight. Please, have a seat.",
-  question: 'Tell me about a time you solved a difficult problem.',
-  summary: 'Thank you. That answer was clear and on topic.',
+  question: 'Why do you want this role?',
   closing: "That's all for tonight. My clipboard is full.",
 };
 const ANSWER = 'The situation was a report that took two days, so I decided to rewrite it. In the end it takes two minutes.';
-const DEMO_LABEL = 'Demo evaluation: based on keywords, not a full reading of your answer.';
+const DEMO_LABEL = 'Demo mode: questions and feedback come from simple rules, not AI.';
 
 /**
  * Req 12.4: in demo mode nothing may leave the site's origin. Every request to another origin
@@ -72,7 +71,7 @@ test('the network guard catches a request to another origin (self-check)', async
   expect(foreign).toEqual(['https://example.com/ghost.png']);
 });
 
-test('slice: keyboard only, confirmation before feedback, captions and transcript per line, no foreign requests, no axe violations', async ({
+test('slice: keyboard only, the role, consent, confirmation before the reply, captions and transcript per line, the summary, no foreign requests, no axe violations', async ({
   page,
   baseURL,
 }) => {
@@ -80,82 +79,85 @@ test('slice: keyboard only, confirmation before feedback, captions and transcrip
   const errors = watchErrors(page);
   await page.goto('');
 
-  // Intro. Not a Preview build since voice input landed (spec b Req 10.1), and this browser can
-  // recognize speech (the fake), so not a Preview session either.
+  // Intro. Not a Preview build, and this browser can recognize speech (the fake): not a Preview session.
   await expect(page.getByRole('heading', { level: 1, name: 'Ghost Interview' })).toBeVisible();
   await expect(page.getByText('Preview', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Keyboard only for now.', { exact: true })).toHaveCount(0);
   await expectNoAxeViolations(page, 'intro');
 
-  // Start -> privacy dialog; the greeting plays behind it, in the captions.
-  const start = page.getByRole('button', { name: 'Start' });
-  await tabTo(page, start);
+  // Type -> privacy dialog; Esc closes it, Type opens it again.
+  const type = page.getByRole('button', { name: 'Type', exact: true });
+  await tabTo(page, type);
   await page.keyboard.press('Enter');
   const dialog = page.getByRole('dialog', { name: 'Privacy notice' });
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Privacy notice' })).toBeFocused();
-  await expect(captions(page)).toHaveText(LINES.greeting);
   await expectNoAxeViolations(page, 'privacy dialog');
-
-  // Esc -> back to the intro with Start; Start reopens the dialog.
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
-  await expect(start).toBeFocused();
-  await page.keyboard.press('Enter');
+  await type.press('Enter');
   await expect(dialog).toBeVisible();
 
-  // Accept -> the question; focus in the answer field. The greeting goes to the transcript.
+  // Accept -> the setup: the role is required, the notes are optional.
   await tabTo(page, dialog.getByRole('button', { name: 'I understand, start' }));
   await page.keyboard.press('Enter');
-  const field = page.getByRole('textbox', { name: 'Your answer' });
-  await expect(field).toBeFocused();
-  await expect(captions(page)).toHaveText(LINES.question);
-  await expect(transcriptItems(page)).toHaveText([LINES.greeting]);
-  // The greeting played muted (before consent), so the live region announces it once.
-  await expect(page.locator('.ge-transcript [aria-live="polite"]')).toHaveText(LINES.greeting);
+  await expect(page.getByRole('heading', { level: 2, name: 'The role you are practicing for' })).toBeFocused();
+  const role = page.getByRole('textbox', { name: 'Role', exact: true });
+  await tabTo(page, page.getByRole('button', { name: 'Continue', exact: true }));
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('Type the role you are practicing for.')).toBeVisible();
+  await expect(role).toBeFocused();
+  await expect(role).toHaveAttribute('aria-invalid', 'true');
+  await expectNoAxeViolations(page, 'setup with an error');
+  await page.keyboard.type('Junior developer');
+  await tabTo(page, page.getByRole('textbox', { name: 'Job description or CV notes (optional)' }));
+  await page.keyboard.type('A small team that builds a booking app.');
+  await tabTo(page, page.getByRole('button', { name: 'Continue', exact: true }));
+  await page.keyboard.press('Enter');
 
-  // Answering: wait for the question to finish, so this is the answering screen.
+  // Consent, as in Ghost Defense, worded for an interview. Offline: nothing leaves the page.
+  await expect(page.getByRole('heading', { level: 2, name: 'Before the AI hears your answers' })).toBeFocused();
+  await expectNoAxeViolations(page, 'consent');
+  await tabTo(page, page.getByRole('button', { name: 'Continue offline (demo)' }));
+  await page.keyboard.press('Enter');
+
+  // The session: the greeting, then the first interview question, labeled demo.
+  await expect(page.getByRole('heading', { level: 2, name: 'Question 1 of 4' })).toBeVisible();
+  await expect(page.getByText(DEMO_LABEL)).toBeVisible();
+  await expect(page.locator('.gd-question')).toHaveText(LINES.question);
   await expect(transcriptItems(page)).toHaveText([LINES.greeting, LINES.question], { timeout: 10_000 });
   await expectNoAxeViolations(page, 'answering');
 
-  // Type and submit -> the confirmation view shows that exact text. This also proves the
-  // keyboard adapter was started: an unstarted adapter would accept the text and emit nothing.
+  // Type and submit -> the confirmation shows that exact text, with Send focused.
+  await tabTo(page, page.getByRole('textbox', { name: 'Your answer' }));
   await page.keyboard.type(ANSWER);
   await page.keyboard.press('Control+Enter');
-  const confirm = page.getByRole('region', { name: 'I noted this. Is that what you meant?' });
-  await expect(confirm).toBeVisible();
+  const confirm = page.getByRole('region', { name: 'Your answer' });
   await expect(confirm.locator('blockquote')).toHaveText(ANSWER);
   await expect(confirm.getByText('How you answered: Typed')).toBeVisible();
-  await expect(confirm.getByRole('heading')).toBeFocused();
-  // Confirmation comes before any feedback (Req 7).
-  await expect(page.getByRole('region', { name: 'Practice feedback' })).toHaveCount(0);
+  await expect(confirm.getByRole('button', { name: 'Send' })).toBeFocused();
+  await expect(page.getByRole('region', { name: "The examiner's reply" })).toHaveCount(0); // confirmation comes first
   await expectNoAxeViolations(page, 'confirming');
 
-  // Confirm -> practice feedback, labeled as a keyword-based demo.
-  await tabTo(page, confirm.getByRole('button', { name: 'Confirm' }));
+  // Send -> the examiner's reply: the keyword feedback of the offline demo.
   await page.keyboard.press('Enter');
-  const feedback = page.getByRole('region', { name: 'Practice feedback' });
-  await expect(feedback).toBeVisible();
-  await expect(feedback.getByRole('heading', { level: 2 })).toBeFocused();
-  await expect(feedback.getByText(DEMO_LABEL)).toBeVisible();
-  await expect(feedback.getByText('You covered the situation.')).toBeVisible();
-  await expect(feedback.getByText('Add one result you can measure.')).toBeVisible();
-  await expect(captions(page)).toHaveText(LINES.summary);
-  await expectNoAxeViolations(page, 'feedback');
+  const reply = page.getByRole('region', { name: "The examiner's reply" });
+  await expect(reply.getByRole('heading', { level: 2 })).toBeFocused();
+  await expect(reply.getByText('You covered the situation.')).toBeVisible();
+  await expect(reply.getByText('Add one result you can measure.')).toBeVisible();
+  await expect(captions(page)).toHaveText(/You covered the situation\.|Add one result you can measure\./);
+  await expectNoAxeViolations(page, 'reply');
 
-  // The summary line finishes and goes to the transcript. It was spoken aloud (fake voice), so the
-  // live region does not repeat it (spec b Req 3.6).
-  await expect(transcriptItems(page)).toHaveText([LINES.greeting, LINES.question, LINES.summary], { timeout: 10_000 });
-  await expect(page.locator('.ge-transcript [aria-live="polite"]')).toHaveText('');
-
-  // Continue -> the closing line and the end screen.
-  await tabTo(page, feedback.getByRole('button', { name: 'Continue' }));
+  // Continue -> question 2; End -> the closing line and the summary, labeled as the demo's.
+  await tabTo(page, reply.getByRole('button', { name: 'Continue' }));
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('heading', { level: 2, name: 'End of the practice' })).toBeFocused();
-  await expect(captions(page)).toHaveText(LINES.closing);
-  await expect(transcriptItems(page)).toHaveText([LINES.greeting, LINES.question, LINES.summary, LINES.closing], {
-    timeout: 10_000,
-  });
+  await expect(page.getByRole('heading', { level: 2, name: 'Question 2 of 4' })).toBeFocused();
+  await tabTo(page, page.getByRole('button', { name: 'End the session' }));
+  await page.keyboard.press('Enter');
+  const summary = page.getByRole('heading', { level: 2, name: 'Interview summary' });
+  await expect(summary).toBeFocused();
+  await expect(page.getByText('Practice feedback, not a grade. Written by the offline demo rules.')).toBeVisible();
+  await expect(captions(page)).toHaveText(LINES.closing, { timeout: 10_000 });
+  await expectNoAxeViolations(page, 'summary');
 
   expect(foreign).toEqual([]);
   expect(errors).toEqual([]);

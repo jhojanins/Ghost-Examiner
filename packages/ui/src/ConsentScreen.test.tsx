@@ -62,3 +62,15 @@ describe('ConsentScreen (ghost-defense-live design §6.1, Req 3.1, 3.2)', () => 
     expect(onAI).toHaveBeenCalledOnce();
   });
 });
+
+describe('ConsentScreen for an interview (subject "interview")', () => {
+  it('names the role and notes instead of a file; the provider, data use and choices stay the same', () => {
+    setup({ subject: 'interview' });
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Before the AI hears your answers');
+    const points = screen.getAllByRole('listitem').map((li) => li.textContent);
+    expect(points).toContain("What is sent: the role you typed, any job description or CV notes you added, the examiner's questions, and the answers you confirm.");
+    expect(points.join(' ')).not.toMatch(/file/);
+    expect(points).toContain("Who answers: Google Gemini, or Groq when Gemini is busy, through this site's server.");
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Continue with AI', 'Continue offline (demo)']);
+  });
+});

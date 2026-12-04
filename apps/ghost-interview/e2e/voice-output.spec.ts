@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { installFakeSpeech, speechLog } from '@ghost-examiner/web/testing/speech-synthesis';
+import { endLine, toSession } from './flow';
 
 /**
  * The ghost's voice in the app (spec b task 19). The fake runs in manual mode and the page clock
@@ -8,8 +9,8 @@ import { installFakeSpeech, speechLog } from '@ghost-examiner/web/testing/speech
  * fast a machine happens to run. Task 20 adds the rest of the voice e2e (es-MX, no voices,
  * no API, the axe matrix).
  */
-const QUESTION = 'Tell me about a time you solved a difficult problem.';
-const SOLVED = QUESTION.indexOf('solved'); // 25: a word boundary far ahead of the estimate's start
+const QUESTION = 'Why do you want this role?';
+const WANT = QUESTION.indexOf('want'); // 11: a word boundary ahead of the estimate's start
 
 const fake = (page: Page) => ({
   start: () => page.evaluate(() => window.__fakeSpeech!.control.start()),
@@ -26,14 +27,15 @@ const marked = (page: Page) =>
 const transcriptItems = (page: Page) => page.getByRole('region', { name: 'Transcript' }).getByRole('listitem');
 const liveRegion = (page: Page) => page.locator('.ge-transcript [aria-live="polite"]');
 
-/** Intro → Start → privacy notice → Accept, by keyboard. Returns once the question is speaking. */
-async function acceptPrivacy(page: Page) {
-  await page.getByRole('button', { name: 'Start' }).press('Enter');
-  const dialog = page.getByRole('dialog', { name: 'Privacy notice' });
-  await expect(dialog).toBeVisible();
-  expect(await spoken(page)).toEqual([]); // the first-visit greeting plays muted, before consent (Req 2.2)
-  await dialog.getByRole('button', { name: 'I understand, start' }).press('Enter');
-  await expect(dialog).toBeHidden();
+/** Type, the notice, the role, offline; nothing is spoken before the session. Then the greeting plays and ends: returns once the question is speaking. */
+async function toQuestion(page: Page) {
+  await page.goto('');
+  await page.getByRole('button', { name: 'Type', exact: true }).press('Enter');
+  expect(await spoken(page)).toEqual([]); // nothing speaks before the session starts
+  await toSession(page);
+  await expect(page.locator('.ge-captions .ge-caption-word').first()).toBeVisible();
+  await endLine(page); // the greeting, in parts
+  await expect.poll(async () => (await spoken(page)).at(-1)?.text).toBe(QUESTION); // the question
 }
 
 // Req 12.4 (spec a), task 20: in demo mode nothing leaves the site's origin, voice or not.
@@ -56,9 +58,8 @@ test.afterEach(() => {
 
 test('the mouth and captions follow the voice events, not the text estimate', async ({ page }) => {
   await installFakeSpeech(page, { manual: true });
-  await page.goto('');
-  await acceptPrivacy(page);
-  expect(await spoken(page)).toEqual([{ type: 'speak', text: QUESTION, lang: 'en-US', voice: 'Fake English' }]);
+  await toQuestion(page);
+  expect((await spoken(page)).at(-1)).toEqual({ type: 'speak', text: QUESTION, lang: 'en-US', voice: 'Fake English' });
 
   // No start event yet: nothing is marked and the mouth rests, although the estimate would
   // already be several words in (a muted line marks "Tell" on its first frame).
@@ -67,13 +68,13 @@ test('the mouth and captions follow the voice events, not the text estimate', as
     expect(await marked(page)).toEqual({ word: '', mouth: 'rest' });
   }
 
-  // The audio starts and at once reports "solved": the marker jumps there; the estimate says "Tell".
+  // The audio starts and at once reports "want": the marker jumps there; the estimate says "Why".
   await fake(page).start();
-  await fake(page).boundary(SOLVED);
+  await fake(page).boundary(WANT);
   await page.clock.runFor(32);
-  const atSolved = await marked(page);
-  expect(atSolved.word).toBe('solved');
-  expect(atSolved.mouth).not.toBe('rest');
+  const atWant = await marked(page);
+  expect(atWant.word).toBe('want');
+  expect(atWant.mouth).not.toBe('rest');
 
   // Long past the end of the estimate, the line is still the voice's: not finished, not in the transcript.
   await page.clock.runFor(4000);
@@ -88,14 +89,13 @@ test('the mouth and captions follow the voice events, not the text estimate', as
 
 test('sound off mid-line stops the audio, and captions and mouth carry the line to its end', async ({ page }) => {
   await installFakeSpeech(page, { manual: true });
-  await page.goto('');
-  await acceptPrivacy(page);
+  await toQuestion(page);
   await fake(page).start();
   await page.clock.runFor(300);
 
   await page.getByRole('button', { name: 'Ghost voice', pressed: true }).press('Enter');
   await expect(page.getByRole('button', { name: 'Ghost voice', pressed: false })).toBeVisible();
-  expect((await speechLog(page)).map((e) => e.type)).toEqual(['speak', 'start', 'cancel', 'error']); // "interrupted"
+  expect((await speechLog(page)).map((e) => e.type).slice(-4)).toEqual(['speak', 'start', 'cancel', 'error']); // "interrupted"
 
   // The line goes on, muted, on the clock: marked words and mouth shapes until it ends.
   const words = new Set<string>();
@@ -116,17 +116,17 @@ test('sound off mid-line stops the audio, and captions and mouth carry the line 
 
 test('after a language switch with no line playing, the sound control says Spanish has no voice', async ({ page }) => {
   await installFakeSpeech(page, { variant: 'en-only', manual: true });
-  await page.goto('');
-  await acceptPrivacy(page);
+  await toQuestion(page);
   await fake(page).start();
   await fake(page).end(); // the question is over: no line plays now
   await expect(transcriptItems(page)).toHaveCount(2);
   const status = page.locator('.ge-sound-status');
   await expect(status).toHaveText('');
+  const before = (await spoken(page)).length;
 
   await page.getByRole('button', { name: 'Español' }).press('Enter');
   await expect(status).toHaveText('No hay voz para este idioma.');
-  expect(await spoken(page)).toHaveLength(1); // nothing new was spoken to find that out
+  expect(await spoken(page)).toHaveLength(before); // nothing new was spoken to find that out
 
   await page.getByRole('button', { name: 'English' }).press('Enter');
   await expect(status).toHaveText('');
@@ -139,7 +139,7 @@ const layout = (page: Page) =>
   page.evaluate(() =>
     Object.fromEntries(
       // The ghost's container, not its <svg>: the float (spec a task 37) moves the svg by transform, which is not layout.
-      ['header', '.gi-ghost', '.ge-captions', '.ge-keyboard-field'].map((selector) => {
+      ['header', '.gd-ghost', '.ge-captions', '.ge-keyboard-field'].map((selector) => {
         const r = document.querySelector(selector)!.getBoundingClientRect();
         return [selector, [Math.round(r.top + window.scrollY), Math.round(r.height), Math.round(r.left)]];
       }),
@@ -162,9 +162,8 @@ for (const width of [320, 1280]) {
   test(`at ${width} px, nothing moves when a sound reason appears or goes away`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await installFakeSpeech(page, { manual: true });
-    await page.goto('');
-    await acceptPrivacy(page);
-    await page.clock.runFor(500); // the question waits for the voice to start
+    await toSession(page);
+    await page.clock.runFor(500); // the greeting waits for the voice to start
     const status = page.locator('.ge-sound-status');
     await expect(status).toHaveText('');
     const before = await layout(page);
@@ -183,34 +182,29 @@ for (const width of [320, 1280]) {
 }
 
 for (const lang of ['en', 'es'] as const) {
-  test(`at 320x700 in ${lang}, with a reason showing, the header is compact and the answer field fits`, async ({ page }) => {
+  // In the Ghost Defense layout (interview with AI) the stage sits above the turn, so the field is
+  // below the fold at 320x700: the question heading takes focus and is in view; the field is reachable.
+  test(`at 320x700 in ${lang}, with a reason showing, the header is compact, nothing overflows, and the question is in view`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     await installFakeSpeech(page, { manual: true });
-    await page.goto('');
-    if (lang === 'es') await page.getByRole('button', { name: 'Español' }).press('Enter');
-    await page.getByRole('button', { name: lang === 'es' ? 'Empezar' : 'Start' }).press('Enter');
-    await page.getByRole('button', { name: lang === 'es' ? 'Entendido, empezar' : 'I understand, start' }).press('Enter');
+    await toSession(page, { lang });
     await page.clock.runFor(2100); // the voice never starts: failed
     await expect(page.locator('.ge-sound-status')).toHaveText(
       lang === 'es' ? 'La voz falló. Vuelve a encenderla.' : 'The voice failed. Turn it on again.',
     );
-    await expect(page.locator('.ge-keyboard-field')).toBeFocused();
+    const heading = page.getByRole('heading', { level: 2, name: lang === 'es' ? 'Pregunta 1 de 4' : 'Question 1 of 4' });
+    await expect(heading).toBeFocused();
+    await expect(heading).toBeInViewport();
 
-    const seen = await page.evaluate(() => {
-      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-      return {
-        scrollX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
-        scrollY: window.scrollY,
-        field: { top: box('.ge-keyboard-field').top, bottom: box('.ge-keyboard-field').bottom },
-        soundTop: box('.ge-sound-button').top,
-        languageTops: [...document.querySelectorAll('.ge-language-button')].map((b) => b.getBoundingClientRect().top),
-      };
-    });
+    const seen = await page.evaluate(() => ({
+      scrollX: document.documentElement.scrollWidth > document.documentElement.clientWidth,
+      soundTop: document.querySelector('.ge-sound-button')!.getBoundingClientRect().top,
+      languageTops: [...document.querySelectorAll('.ge-language-button')].map((b) => b.getBoundingClientRect().top),
+    }));
     expect(seen.scrollX).toBe(false);
-    expect(seen.scrollY).toBe(0); // focusing the field did not need to scroll
-    expect(seen.field.top).toBeGreaterThanOrEqual(0);
-    expect(seen.field.bottom).toBeLessThanOrEqual(700);
     expect(seen.languageTops).toEqual([seen.soundTop, seen.soundTop]); // sound and language buttons in one row
+    await page.locator('.ge-keyboard-field').scrollIntoViewIfNeeded();
+    await expect(page.locator('.ge-keyboard-field')).toBeInViewport();
   });
 }
 
@@ -229,18 +223,17 @@ for (const { variant, lang, voice, reason } of STATES) {
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(e.message));
     await installFakeSpeech(page, { variant, manual: true });
-    await page.goto('');
-    if (lang === 'es') await page.getByRole('button', { name: 'Español' }).press('Enter');
-    await page.getByRole('button', { name: lang === 'es' ? 'Empezar' : 'Start' }).press('Enter');
-    await page.getByRole('button', { name: lang === 'es' ? 'Entendido, empezar' : 'I understand, start' }).press('Enter');
+    await toSession(page, { lang });
 
     if (voice) {
-      expect((await spoken(page)).map((e) => `${e.lang}:${e.voice}`)).toEqual([voice]);
-      await fake(page).start();
-      await fake(page).end();
+      await expect.poll(async () => (await spoken(page)).length).toBe(1);
+      expect((await spoken(page)).map((e) => `${e.lang}:${e.voice}`)).toEqual([voice]); // the greeting's first part, in the right voice
+      await endLine(page); // the greeting
+      await expect(page.locator('.ge-captions')).toContainText('?');
+      await endLine(page); // the question
     } else {
       expect(await speechLog(page).catch(() => [])).toEqual([]); // nothing reaches a speech API
-      await page.clock.runFor(8000); // the muted question plays to its end on the clock
+      for (let i = 0; i < 4; i++) await page.clock.runFor(5000); // the muted greeting and question play to their end on the clock
     }
     await expect(page.locator('.ge-transcript-list li')).toHaveCount(2); // the answering screen, in either language
     await expect(page.locator('.ge-sound-status')).toHaveText(reason);

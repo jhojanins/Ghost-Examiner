@@ -7,6 +7,8 @@ export interface ConsentScreenProps {
   locale: Locale;
   /** The real provider this session would use. Only the site's proxy (Gemini) for now. */
   provider: 'proxy';
+  /** What the AI works from: the user's file (Ghost Defense, the default) or an interview (role and notes). */
+  subject?: 'file' | 'interview';
   onAI: () => void;
   onOffline: () => void;
 }
@@ -21,7 +23,7 @@ const PROVIDER: Record<ConsentScreenProps['provider'], { name: KitMessageKey; da
  * list; then two equal choices, neither preselected. Focus starts on the heading, so a screen
  * reader reads the points before the choices.
  */
-export function ConsentScreen({ locale, provider, onAI, onOffline }: ConsentScreenProps) {
+export function ConsentScreen({ locale, provider, subject = 'file', onAI, onOffline }: ConsentScreenProps) {
   const m = kitMessages[locale];
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -31,8 +33,8 @@ export function ConsentScreen({ locale, provider, onAI, onOffline }: ConsentScre
   const p = PROVIDER[provider];
   const points = [
     format(m['defense.consent.provider'], { provider: m[p.name] }),
-    m['defense.consent.sent'],
-    m['defense.consent.notSent'],
+    m[subject === 'interview' ? 'interview.consent.sent' : 'defense.consent.sent'],
+    m[subject === 'interview' ? 'interview.consent.notSent' : 'defense.consent.notSent'],
     m['defense.consent.storage'],
     m[p.dataUse],
     m['defense.consent.practice'],
@@ -40,7 +42,7 @@ export function ConsentScreen({ locale, provider, onAI, onOffline }: ConsentScre
   return (
     <section className="ge-consent" aria-labelledby={id}>
       <h2 id={id} ref={heading} tabIndex={-1} className="ge-consent-heading">
-        {m['defense.consent.heading']}
+        {m[subject === 'interview' ? 'interview.consent.heading' : 'defense.consent.heading']}
       </h2>
       <ul className="ge-consent-points">
         {points.map((point) => (

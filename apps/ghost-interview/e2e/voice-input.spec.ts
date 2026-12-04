@@ -3,13 +3,13 @@ import { expect, test, type Page } from '@playwright/test';
 import { edgeContrast } from './edge-contrast';
 import { installFakeRecognition, recognitionLog, type FakeRecognitionVariant } from '@ghost-examiner/web/testing/speech-recognition';
 import { installFakeSpeech } from '@ghost-examiner/web/testing/speech-synthesis';
+import { toAnswering } from './flow';
 
 /**
  * Voice answers in the app (spec b task 33). Fake speech recognition and a manual fake voice, with
  * the page clock installed: no microphone, no network, no timing. Task 34 fills the gaps (Edit,
  * empty answer, the axe matrix); task 33b adds the panel edge check.
  */
-const QUESTION = 'Tell me about a time you solved a difficult problem.';
 
 let foreign: string[] = [];
 test.beforeEach(async ({ page, baseURL }) => {
@@ -32,23 +32,17 @@ const recognition = (page: Page) => ({
 });
 const status = (page: Page) => page.locator('.ge-voice-status');
 const voiceButton = (page: Page) => page.locator('.ge-voice-button');
-const confirmation = (page: Page) => page.getByRole('region', { name: 'I noted this. Is that what you meant?' });
+const confirmation = (page: Page) => page.getByRole('region', { name: 'Your answer' });
+const reply = (page: Page) => page.getByRole('region', { name: "The examiner's reply" });
 
-/** Accept the notice and let the question end, by keyboard: the answering screen. */
+/** Type, the notice, the role, offline; the greeting and the question end: the answering screen. */
 async function answering(page: Page, variant: FakeRecognitionVariant = 'working') {
   await installFakeSpeech(page, { manual: true });
   await installFakeRecognition(page, variant);
-  await page.goto('');
-  await page.getByRole('button', { name: 'Start' }).press('Enter');
-  await page.getByRole('button', { name: 'I understand, start' }).press('Enter');
-  await page.evaluate(() => {
-    window.__fakeSpeech!.control.start();
-    window.__fakeSpeech!.control.end();
-  });
-  await expect(page.getByRole('region', { name: 'Transcript' }).getByRole('listitem')).toHaveText([/Good evening/, QUESTION]);
+  await toAnswering(page);
 }
 
-test('a spoken answer: live words, stop, confirmation as "Spoken", then feedback', async ({ page }) => {
+test('a spoken answer: live words, stop, confirmation as "Spoken", then the reply', async ({ page }) => {
   await answering(page);
   await expect(page.getByText('Preview', { exact: true })).toHaveCount(0); // voice works here: not a Preview session
   expect(await recognitionLog(page)).toEqual([]); // no microphone before the voice button
@@ -67,10 +61,10 @@ test('a spoken answer: live words, stop, confirmation as "Spoken", then feedback
   await expect(confirmation(page)).toBeVisible();
   await expect(confirmation(page).locator('blockquote')).toHaveText('I fixed the build on Friday');
   await expect(confirmation(page).getByText('How you answered: Spoken')).toBeVisible();
-  await expect(confirmation(page).getByRole('heading')).toBeFocused();
+  await expect(confirmation(page).getByRole('button', { name: 'Send' })).toBeFocused();
 
-  await confirmation(page).getByRole('button', { name: 'Confirm' }).press('Enter');
-  await expect(page.getByRole('region', { name: 'Practice feedback' })).toBeVisible();
+  await confirmation(page).getByRole('button', { name: 'Send' }).press('Enter');
+  await expect(reply(page)).toBeVisible();
 });
 
 test('an error after some words: the words go to confirmation with the message beside them, until the user acts', async ({ page }) => {
@@ -82,7 +76,7 @@ test('an error after some words: the words go to confirmation with the message b
   await expect(confirmation(page).locator('blockquote')).toHaveText('I fixed the build');
   const notice = confirmation(page).locator('.ge-confirm-notice');
   await expect(notice).toHaveText("I can't find a microphone. Connect one and try again, or type your answer.");
-  await expect(confirmation(page).getByRole('heading')).toHaveAttribute('aria-describedby', (await notice.getAttribute('id'))!);
+  await expect(confirmation(page).getByRole('button', { name: 'Send' })).toHaveAttribute('aria-describedby', new RegExp((await notice.getAttribute('id'))!));
 
   await page.clock.runFor(5000); // still there: it waits for the user
   await expect(notice).toBeVisible();
@@ -153,10 +147,10 @@ test('an empty voice answer: the message, no confirmation, and voice ready again
 });
 
 const WCAG = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-const ES = { start: 'Empezar', accept: 'Entendido, empezar', confirm: 'Confirmar', heading: 'Anoté esto. ¿Es lo que quisiste decir?' };
+const ES = { confirm: 'Enviar', heading: 'Tu respuesta' };
 
 for (const lang of ['en', 'es'] as const) {
-  test(`axe in ${lang}, reduced motion on and off: answering, listening, empty, confirmation, feedback, Preview session`, async ({ page }) => {
+  test(`axe in ${lang}, reduced motion on and off: answering, listening, empty, confirmation, reply, Preview session`, async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
     page.on('pageerror', (e) => errors.push(e.message));
@@ -171,15 +165,7 @@ for (const lang of ['en', 'es'] as const) {
     const open = async (variant: FakeRecognitionVariant) => {
       await installFakeSpeech(page, { manual: true });
       await installFakeRecognition(page, variant);
-      await page.goto('');
-      if (lang === 'es') await page.getByRole('button', { name: 'Español' }).press('Enter');
-      await page.getByRole('button', { name: lang === 'es' ? ES.start : 'Start' }).press('Enter');
-      await page.getByRole('button', { name: lang === 'es' ? ES.accept : 'I understand, start' }).press('Enter');
-      await page.evaluate(() => {
-        window.__fakeSpeech!.control.start();
-        window.__fakeSpeech!.control.end();
-      });
-      await expect(page.locator('.ge-transcript-list li')).toHaveCount(2);
+      await toAnswering(page, lang);
     };
     const region = (en: string, es: string) => page.getByRole('region', { name: lang === 'es' ? es : en });
 
@@ -191,12 +177,12 @@ for (const lang of ['en', 'es'] as const) {
     await expect(page.locator('.ge-voice-interim')).not.toBeEmpty();
     await check('listening with words');
     await voiceButton(page).press('Enter');
-    const confirm = region('I noted this. Is that what you meant?', ES.heading);
+    const confirm = region('Your answer', ES.heading);
     await expect(confirm).toBeVisible();
     await check('confirmation');
-    await confirm.getByRole('button', { name: lang === 'es' ? ES.confirm : 'Confirm' }).press('Enter');
-    await expect(region('Practice feedback', 'Comentarios de práctica')).toBeVisible();
-    await check('feedback');
+    await confirm.getByRole('button', { name: lang === 'es' ? ES.confirm : 'Send' }).press('Enter');
+    await expect(region("The examiner's reply", 'La respuesta del examinador')).toBeVisible();
+    await check('reply');
 
     await open('working');
     await voiceButton(page).press('Enter');
@@ -226,7 +212,7 @@ for (const variant of ['working', 'none'] as const) {
 
 // Task 35b: the same edge on the transcript, confirmation and feedback panels, wherever they sit.
 for (const width of [320, 1280]) {
-  test(`at ${width} px the transcript, confirmation and feedback panels have a visible edge`, async ({ page }) => {
+  test(`at ${width} px the transcript, confirmation and reply panels have a visible edge`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await answering(page);
     const contrasts: Record<string, number> = { transcript: await edgeContrast(page.locator('.ge-transcript')) };
@@ -234,8 +220,8 @@ for (const width of [320, 1280]) {
     await recognition(page).result([['I fixed the build', true]]);
     await voiceButton(page).press('Enter');
     contrasts.confirmation = await edgeContrast(confirmation(page));
-    await confirmation(page).getByRole('button', { name: 'Confirm' }).press('Enter');
-    contrasts.feedback = await edgeContrast(page.getByRole('region', { name: 'Practice feedback' }));
+    await confirmation(page).getByRole('button', { name: 'Send' }).press('Enter');
+    contrasts.reply = await edgeContrast(reply(page));
     for (const [panel, ratio] of Object.entries(contrasts)) expect.soft(ratio, panel).toBeGreaterThanOrEqual(3);
   });
 }
@@ -245,7 +231,7 @@ const layout = (page: Page) =>
   page.evaluate(() =>
     Object.fromEntries(
       // The ghost's container, not its <svg>: the float (spec a task 37) moves the svg by transform, which is not layout.
-      ['.gi-ghost', '.ge-captions', '.ge-keyboard-field', '.ge-voice-button', '.ge-voice-messages', '.ge-voice-words', '.ge-transcript'].map(
+      ['.gd-ghost', '.ge-captions', '.ge-keyboard-field', '.ge-voice-button', '.ge-voice-messages', '.ge-voice-words', '.ge-transcript'].map(
         (selector) => {
           const r = document.querySelector(selector)!.getBoundingClientRect();
           return [selector, [Math.round(r.top + window.scrollY), Math.round(r.height)]];

@@ -1,51 +1,678 @@
-/* Ghost and captions on top, the current step below, then the transcript. Normal flow only,
-   so captions never cover the focused element (Req 4.5). */
-.gi-stage {
+/* Ghost Interview: the Ghost Defense layout (copied, gd- classes), in the kit's mint accent (tokens.css). */
+
+/* Ghost and captions on top, the mode label, the current step, then the transcript. Normal flow
+   only, so captions never cover the focused element. */
+.gd-stage {
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
 /* The ghost is the hero of every screen (ghost-visual-polish skill). */
-.gi-ghost {
+.gd-ghost {
   width: 180px;
+  margin: 0 auto;
 }
 
-/* Narrow screens (task 19b): a smaller ghost, so the answer field fits at 320x700. */
+/* Narrow screens: a smaller ghost, so the question and the answer field fit at 320 px. */
 @media (max-width: 30rem) {
-  .gi-ghost {
+  .gd-ghost {
     width: 120px;
   }
 }
 
-.gi-panel,
-.ge-confirm,
+.gd-panel,
 .ge-feedback {
-  margin: var(--space-3) auto 0;
   max-width: 42rem;
+  margin: var(--space-3) auto 0;
 }
 
-.gi-panel h2 {
-  margin: 0 0 var(--space-1);
+.gd-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
-.gi-panel > p {
-  margin: 0 0 var(--space-2);
+.gd-panel h2,
+.gd-panel p {
+  margin: 0;
 }
 
-/* v3: the ghost stands in a soft mint spotlight (the accent at 8% at its centre, about #172a34:
-   --text-muted on it is 9.9:1; the captions keep their own --surface fill). */
-.gi-stage {
-  padding: var(--space-2) var(--space-2) var(--space-1);
-  border-radius: calc(var(--radius) * 2);
-  background: radial-gradient(closest-side at 50% 40%, color-mix(in srgb, var(--accent) 8%, transparent), transparent);
+.gd-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
 }
-@media (min-width: 48rem) {
-  .gi-ghost {
-    width: 220px;
+
+/* The session's own controls (mic, skip, end) sit under a quiet line, apart from the answer. */
+.gd-panel > .gd-actions:last-child {
+  padding-top: var(--space-2);
+  border-top: 1px solid rgb(107 123 163 / 0.35);
+}
+
+/* The start choice: two equal cards side by side, stacked on narrow screens. */
+.gd-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gd-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius);
+  background: var(--bg-start);
+  box-shadow: 0 var(--space-1) var(--space-3) rgb(0 0 0 / 0.3);
+  transition: transform var(--lift) ease-out;
+}
+/* Lifts while its button is hovered or focused (under 150 ms; off with reduced motion or Pause motion). */
+.gd-choice:has(.ge-button:hover, .ge-button:focus-visible) {
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-choice {
+    transition: none;
+  }
+  .gd-choice:has(.ge-button:hover, .ge-button:focus-visible) {
+    transform: none;
   }
 }
-/* Where this app sits: one of two on the kit. --text-muted on the card is 9.8:1. */
+:root:has(.ge-ghost[data-reduced-motion='true']) .gd-choice:has(.ge-button:hover, .ge-button:focus-visible) {
+  transform: none;
+}
+/* Voice conversation is the special one: an accent edge and glow (the buttons stay equal). */
+.gd-choice--voice {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--panel-edge));
+  box-shadow:
+    0 var(--space-1) var(--space-3) rgb(0 0 0 / 0.3),
+    inset 0 1px 0 color-mix(in srgb, var(--accent) 35%, transparent);
+}
+.gd-choice-icon {
+  width: 2rem;
+  height: 2rem;
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.gd-choice--voice .gd-choice-icon {
+  stroke: var(--accent);
+}
+
+.gd-choice .ge-button {
+  width: 100%;
+}
+
+/* --text-muted on --bg-start is 11.6:1. */
+.gd-choice p {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}
+
+/* The waiting line and the long-wait choice (Batch 3): in the panel's column, below it. Calm: no spinner, no red. */
+.gd-wait {
+  max-width: 42rem;
+  margin: var(--space-2) auto 0;
+}
+
+.gd-wait p {
+  margin: 0 0 var(--space-1);
+  color: var(--text-muted);
+}
+
+/*
+ * The session as a conversation (batch 7): on wide screens the ghost and captions stand on the
+ * left and stay in view; the turn (chip, question, answer, actions) is on the right. On narrow
+ * screens the ghost is on top. DOM order is unchanged, so focus order is too.
+ */
+.gd-turn {
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .gd-session {
+    display: grid;
+    grid-template-columns: 17rem minmax(0, 1fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+  .gd-session .gd-stage {
+    position: sticky;
+    top: var(--space-3);
+  }
+  .gd-session .gd-ghost {
+    width: 200px;
+  }
+  .gd-session .ge-captions {
+    max-width: 100%;
+    font-size: 1.125rem;
+  }
+  .gd-turn .ge-mode-label {
+    margin: 0 0 var(--space-2);
+  }
+  .gd-turn .gd-panel,
+  .gd-turn .ge-feedback,
+  .gd-turn .gd-wait {
+    margin-inline: 0;
+  }
+}
+/* The question: large and calm; the quote below it is its evidence. */
+.gd-question {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+}
+.gd-panel > h2:has(+ .gd-question) {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+/* The answer sits clearly below the question, under a quiet line. */
+.gd-answer {
+  padding-top: var(--space-3);
+  border-top: 1px solid rgb(107 123 163 / 0.35);
+}
+.gd-answer:empty {
+  display: none;
+}
+
+/*
+ * Voice chat v2: in Voice conversation the turn reads as a chat. The ghost's bubble (question and
+ * quote), then the user's live bubble, then the controls. Bubbles are told apart by side, shape and
+ * label, not by color alone.
+ */
+.gd-bubble {
+  max-width: 92%;
+  padding: var(--space-2);
+  border-radius: var(--radius);
+}
+.gd-panel--chat .gd-bubble--ghost {
+  align-self: flex-start;
+  border: 1px solid rgb(107 123 163 / 0.5);
+  border-top-left-radius: 0.25rem;
+  background: rgb(255 255 255 / 0.03);
+}
+.gd-panel:not(.gd-panel--chat) .gd-bubble--ghost {
+  display: contents;
+}
+/* --text on #0b1020 is 18.1:1; the interim words in --text-muted are 11.6:1 and italic. */
+.gd-bubble--user {
+  align-self: flex-end;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, var(--panel-edge));
+  border-top-right-radius: 0.25rem;
+  background: var(--bg-start);
+}
+.gd-bubble--user p {
+  margin: 0;
+}
+.gd-bubble-label {
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 600;
+}
+.gd-interim {
+  color: var(--text-muted);
+  font-style: italic;
+}
+.gd-countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.gd-countdown p,
+.gd-patient {
+  margin: 0;
+  color: var(--text-muted);
+}
+/* "Prefer to type?": a quiet disclosure; the summary is a real control (>= 24 px, visible focus). */
+.gd-type > summary {
+  display: inline-flex;
+  min-height: 2.75rem;
+  align-items: center;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+/* In voice mode the live bubble shows the words, so VoiceInput's own words box is not repeated. */
+.gd-panel--chat .ge-voice-words {
+  display: none;
+}
+.gd-pause {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-muted);
+}
+.gd-pause select {
+  min-height: 2.75rem;
+  padding: 0 var(--space-1);
+  border: 2px solid var(--text-muted);
+  border-radius: 0.5rem;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+/*
+ * v3 (demo polish): the session as a call. The ghost stands in a soft spotlight; the captions are
+ * its speech bubble, with a small tail toward it. The spotlight is the accent at 9% at its centre,
+ * about #1f2028: --text-muted on it is 10.6:1 and the captions keep their own --surface fill.
+ */
+.gd-session .gd-stage {
+  padding: var(--space-2) var(--space-2) var(--space-3);
+  border-radius: calc(var(--radius) * 2);
+  background: radial-gradient(closest-side at 50% 38%, color-mix(in srgb, var(--accent) 9%, transparent), transparent);
+}
+@media (min-width: 64rem) {
+  .gd-session {
+    grid-template-columns: 20rem minmax(0, 1fr);
+    /* The turn is to the ghost's right: it looks there while listening (Ghost.css, v3). */
+    --ge-look-x: 3.5px;
+    --ge-look-y: 1px;
+  }
+  .gd-session .gd-ghost {
+    width: 240px;
+  }
+}
+/* The countdown: a still ring with the number, the words and Cancel. Never drains, never red. */
+.gd-countdown {
+  width: fit-content;
+  margin-left: auto;
+  padding: 0.25rem 0.25rem 0.25rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--panel-edge));
+  border-radius: 999px;
+  background: var(--bg-start);
+}
+/* --text on --bg-start is 18.1:1; the ring is the accent (11.3:1 there, WCAG 1.4.11 asks 3:1). */
+.gd-countdown-ring {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  color: var(--text);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+/* New bubbles and the countdown arrive with a short rise (transform only, so text contrast never dips). */
+.gd-bubble--user,
+.gd-countdown {
+  animation: gd-rise 180ms ease-out;
+}
+@keyframes gd-rise {
+  from {
+    transform: translateY(6px) scale(0.98);
+  }
+}
+/* "Prefer to type?": a chevron that turns when open. */
+.gd-type > summary {
+  gap: 0.5rem;
+}
+.gd-type > summary::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 150ms ease-out;
+}
+.gd-type[open] > summary::before {
+  transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .gd-type > summary::before {
+    transition: none;
+  }
+}
+/* In the call, the session controls (pause, mic, skip, end) are quieter than the answer controls:
+   a --panel-edge border (4.1:1 on --surface) instead of the accent. */
+.gd-panel--chat > .gd-actions:last-child .ge-button:not(.ge-button--primary) {
+  border-color: var(--panel-edge);
+}
+.gd-pause select {
+  border-color: var(--panel-edge);
+}
+/* Waiting for the examiner: three calm dots before the line, fading slowly (1.6 s; never a flash). */
+.gd-wait [aria-live] > p:first-child::before {
+  content: '';
+  display: inline-block;
+  width: 1.5rem;
+  height: 0.5rem;
+  margin-right: 0.5rem;
+  background: radial-gradient(circle, var(--accent) 45%, transparent 50%) 0 50% / 0.5rem 0.5rem repeat-x;
+  animation: gd-dots 1.6s ease-in-out infinite alternate;
+}
+@keyframes gd-dots {
+  from {
+    opacity: 0.35;
+  }
+}
+
+/*
+ * Polish 2: the call. The ghost stands on a stage (a lit floor, a hairline and the state aura from
+ * the kit), with its state in words underneath. The turn reads as a chat: history strip, the
+ * ghost's question with its quote highlighted, the user's live bubble.
+ */
+.gd-session .gd-stage {
+  position: relative;
+  padding: var(--space-3) var(--space-2) var(--space-3);
+  border: 1px solid var(--hairline);
+  border-radius: var(--radius-l);
+  /* A lit floor under the ghost and a faint top light; the darkest point is the page itself. */
+  background:
+    radial-gradient(60% 18% at 50% 64%, color-mix(in srgb, var(--accent) 14%, transparent), transparent),
+    radial-gradient(closest-side at 50% 34%, color-mix(in srgb, var(--accent) 7%, transparent), transparent),
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 70%, transparent), transparent 70%);
+}
+@media (min-width: 64rem) {
+  .gd-session {
+    grid-template-columns: 22rem minmax(0, 1fr);
+  }
+  .gd-session .gd-ghost {
+    width: 250px;
+  }
+}
+@media (min-width: 30.01rem) and (max-width: 63.99rem) {
+  .gd-session .gd-ghost {
+    width: 200px;
+  }
+}
+
+/* The state under the ghost: a word and a dot, never colour alone. --text on --surface is 16:1. */
+.gd-state {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: var(--space-1) 0 0;
+  padding: 0.25rem 0.875rem 0.25rem 0.625rem;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--text-caption);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.gd-state-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--text-muted);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--text-muted) 20%, transparent);
+}
+.gd-state[data-state='listening'] .gd-state-dot {
+  background: var(--state-listen);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-listen) 25%, transparent);
+}
+.gd-state[data-state='thinking'] .gd-state-dot {
+  background: var(--state-think);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-think) 25%, transparent);
+}
+.gd-state[data-state='speaking'] .gd-state-dot {
+  background: var(--state-speak);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--state-speak) 25%, transparent);
+}
+/* --text-muted on --surface is 10.8:1. */
+.gd-state-muted {
+  flex-basis: 100%;
+  color: var(--text-muted);
+  font-weight: 500;
+  text-align: center;
+}
+
+/* The history strip: compact, scrolls, newest at the bottom. --text-muted on --surface is 10.8:1. */
+.gd-turn .ge-transcript--compact {
+  max-width: 42rem;
+  margin: 0 auto var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1);
+  background: color-mix(in srgb, var(--surface) 70%, var(--bg-start));
+}
+.ge-transcript--compact .ge-transcript-heading {
+  margin: 0 0 0.25rem;
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+.ge-transcript--compact .ge-transcript-list {
+  max-height: 6.5rem;
+  overflow-y: auto;
+  padding-left: 0;
+  list-style: none;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  scrollbar-width: thin;
+}
+.ge-transcript--compact .ge-transcript-list li {
+  padding: 0.125rem 0 0.125rem 0.75rem;
+  border-left: 2px solid var(--hairline);
+}
+.ge-transcript--compact .ge-transcript-list li:last-child {
+  border-left-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  color: var(--text);
+}
+.ge-transcript--compact .ge-transcript-list li + li {
+  margin-top: 0.25rem;
+}
+@media (min-width: 64rem) {
+  .gd-turn .ge-transcript--compact {
+    margin-inline: 0;
+  }
+}
+/* Before the first line there is no history: the strip is hidden from sight, and its live region stays for screen readers. */
+.gd-turn .ge-transcript--compact:has(.ge-transcript-list:empty) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+}
+.gd-turn > .ge-mode-label {
+  margin-bottom: var(--space-2);
+}
+
+/* The ghost's question: the largest text in the turn. */
+.gd-question {
+  font-size: clamp(1.25rem, 2.4vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.35;
+}
+/* The quote as a highlighted excerpt: a warm marker band. --text on it (about #212324) is 15:1. */
+.gd-panel .ge-quote {
+  border-left-color: var(--warm);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  background: color-mix(in srgb, var(--warm) 15%, var(--bg-start));
+}
+.gd-panel .ge-quote-text {
+  font-size: 1.0625rem;
+}
+/* In the chat, the ghost's bubble sits on a lighter surface with a hairline. */
+.gd-panel--chat .gd-bubble--ghost {
+  border-color: var(--hairline);
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+}
+/* The user's bubble: tinted with the accent (about #1d1f24: --text 16:1, the interim words 11:1). */
+.gd-bubble--user {
+  border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+  background: color-mix(in srgb, var(--accent) 7%, var(--bg-start));
+}
+.gd-bubble--user .gd-final {
+  font-size: 1.0625rem;
+}
+
+/* Waiting and long-wait: a calm card in the turn's column, not loose text. */
+.gd-wait:has(p) {
+  padding: var(--space-2);
+  border: 1px dashed color-mix(in srgb, var(--accent) 35%, var(--panel-edge));
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 60%, transparent);
+}
+.gd-wait:has(p) [aria-live] > p:last-child {
+  margin-bottom: 0;
+}
+/* Intro choices share the card language. */
+.gd-choice {
+  border-color: var(--hairline);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 80%, var(--bg-start));
+  box-shadow: inset 0 1px 0 var(--hairline);
+}
+.gd-choice--voice {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--panel-edge));
+  background:
+    radial-gradient(120% 80% at 0 0, color-mix(in srgb, var(--accent) 10%, transparent), transparent 60%),
+    color-mix(in srgb, var(--surface) 80%, var(--bg-start));
+}
+/* The ghost above the intro and upload screens stands on the same lit floor. */
+.ge-main > .gd-ghost {
+  padding-bottom: var(--space-1);
+  background: radial-gradient(60% 14% at 50% 92%, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+}
+
+/*
+ * Polish 3: graphite and amber. The stage keeps one spotlight (the ghost is the hero); every other
+ * surface is flat. The question reads as the page's headline, in the display serif.
+ */
+.gd-session .gd-stage {
+  border-color: var(--hairline);
+  background:
+    radial-gradient(55% 16% at 50% 66%, color-mix(in srgb, var(--accent) 12%, transparent), transparent),
+    radial-gradient(closest-side at 50% 36%, color-mix(in srgb, var(--accent) 6%, transparent), transparent),
+    var(--surface);
+  box-shadow: var(--shadow);
+}
+.gd-question {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.gd-panel .ge-quote {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+.gd-panel .ge-quote-text {
+  font-family: var(--font-display);
+  font-size: var(--text-20);
+  line-height: 1.45;
+}
+.gd-bubble--user {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+/* Waiting, long wait and the fallback note: one calm note style, an accent rule on the left. */
+.gd-wait:has(p) {
+  border: 0;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  background: var(--surface);
+}
+.gd-choice,
+.gd-choice--voice {
+  border-color: var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: none;
+}
+.gd-choice--voice {
+  border-color: var(--accent);
+}
+.gd-state {
+  border: 1px solid var(--hairline);
+  background: var(--bg-start);
+}
+.ge-main > .gd-ghost {
+  background: radial-gradient(55% 14% at 50% 92%, color-mix(in srgb, var(--accent) 14%, transparent), transparent);
+}
+/* The step heading is a quiet label; the ghost's question is the headline. No card inside the panel. */
+.gd-panel:has(.gd-question) > h2 {
+  font-family: var(--font-mono);
+  font-size: var(--text-14);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+.gd-panel--chat .gd-bubble--ghost {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* Panels: the plain grey edge (3:1+), never the accent. */
+.ge-main .gd-panel {
+  border-color: var(--panel-edge);
+}
+/* Intro choices: two rows in the panel, split by a divider, not cards inside a card. */
+.gd-choices {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.ge-main .gd-choice {
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+}
+.ge-main .gd-choice--voice {
+  border-top: 0;
+}
+/* The recommended start is the one filled button on the screen. --on-accent on amber is 9.2:1. */
+.ge-main .gd-choice--voice .ge-button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* The setup form: role and notes. Fields use the kit's edge (3:1+) and 44 px targets. */
+.gi-setup label {
+  display: block;
+  margin-top: var(--space-2);
+  font-weight: 600;
+}
+.gi-setup :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 2.75rem;
+  margin-top: var(--space-1);
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--panel-edge);
+  border-radius: var(--radius-s);
+  background: var(--bg-start);
+  color: var(--text);
+  font: inherit;
+}
+.gi-setup textarea {
+  min-height: 8rem;
+  resize: vertical;
+}
+.gi-setup .gi-hint {
+  margin: var(--space-0, 0.25rem) 0 0;
+  color: var(--text-muted);
+  font-size: var(--text-caption);
+}
+.gi-setup .gi-error {
+  margin: var(--space-1) 0 0;
+  color: var(--error);
+}
 .gi-kit {
   color: var(--text-muted);
   font-size: var(--text-caption);
@@ -54,20 +681,19 @@
   color: var(--accent);
   text-underline-offset: 0.2em;
 }
-/* At 320x700 the answer field must fit without scrolling (task 19b): no spotlight padding there. */
-@media (max-width: 30rem) {
-  .gi-stage {
-    padding: 0;
-  }
+/*
+ * Ghost Interview keeps its layout still when a sound reason appears (spec b task 19b): the "Sound
+ * off" note sits under the state pill in space that is always reserved, so the captions never move.
+ */
+.gd-state {
+  position: relative;
+  margin-bottom: 1.5rem;
 }
-.gi-kit {
-  margin: var(--space-2) 0 0;
-}
-
-/* Polish 3: the same stage as Ghost Defense, in mint: one spotlight on a flat surface, one radius. */
-.gi-stage {
-  border-radius: var(--radius-l);
-  background:
-    radial-gradient(9rem 1.5rem at 50% calc(100% - 1.5rem), color-mix(in srgb, var(--accent) 16%, transparent), transparent),
-    radial-gradient(14rem 12rem at 50% 42%, color-mix(in srgb, var(--accent) 7%, transparent), transparent);
+.gd-state-muted {
+  position: absolute;
+  top: calc(100% + 0.25rem);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--text-12);
 }
