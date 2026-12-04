@@ -63,3 +63,11 @@
 .gi-kit {
   margin: var(--space-2) 0 0;
 }
+
+/* Polish 3: the same stage as Ghost Defense, in mint: one spotlight on a flat surface, one radius. */
+.gi-stage {
+  border-radius: var(--radius-l);
+  background:
+    radial-gradient(9rem 1.5rem at 50% calc(100% - 1.5rem), color-mix(in srgb, var(--accent) 16%, transparent), transparent),
+    radial-gradient(14rem 12rem at 50% 42%, color-mix(in srgb, var(--accent) 7%, transparent), transparent);
+}
