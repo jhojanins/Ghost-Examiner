@@ -375,8 +375,9 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
   }, [focusTyped]);
 
   // Voice conversation (owner decision 2026-11-20): after the question has been spoken, listen once
-  // by itself; never while the ghost speaks. No timers of our own: the turn ends with "I'm done" or
-  // when recognition ends with an error. On an error or no voice, fall back to the typed field.
+  // by itself; never while the ghost speaks. The turn ends with "I'm done", with send after a pause
+  // (owner decision 2026-12-03, below), or when recognition ends with an error. On an error or no
+  // voice, fall back to the typed field.
   const autoListenedFor = useRef<string>(undefined);
   const fellBackFor = useRef<string>(undefined);
   const ghostSpeaking = !!line?.playing;

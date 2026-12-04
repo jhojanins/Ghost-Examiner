@@ -7,8 +7,9 @@ import { guardNetwork, h2, matrix, tabTo, watchErrors } from './helpers';
 /**
  * Voice conversation in Ghost Defense (owner decision 2026-11-20), offline demo, English, with the
  * speech and recognition fakes driven by hand: the microphone opens by itself only after the
- * question has been spoken, never while the ghost speaks, and only in Voice conversation; there is
- * no auto-send: the user presses "I'm done", then Send. Errors fall back to the typed field.
+ * question has been spoken, never while the ghost speaks, and only in Voice conversation. With the
+ * pause Off the user presses "I'm done", then Send; send after a pause (on by default) has its own
+ * test below. Errors fall back to the typed field.
  */
 /**
  * Ends the line on screen. The ghost speaks a line in parts (one per sentence or quote, voice

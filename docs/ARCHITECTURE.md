@@ -38,8 +38,8 @@ flowchart LR
 - **Honest fallback:** a failed AI turn is answered by the demo rules and labeled; two failures in a row pin demo for the session.
 
 **Accessibility rules**
-- No time pressure: no timers, countdowns or auto-send; speaking has no time limit.
-- Explicit confirmation: the interpreted answer is always shown, with Send focused; Edit and Answer again stay available.
+- No time pressure: no answer time limits; speaking has no time limit and silence alone never ends a turn.
+- Explicit confirmation: the interpreted answer is shown, with Send focused; Edit and Answer again stay available. Exception (owner decision 2026-12-03, `accessibility-ethics.md`): in Voice conversation only, a spoken answer may be sent after a pause (default 4 s, 2 to 10 s or Off) once a visible countdown with Cancel ends; never for typed text or fewer than 2 words.
 - Captions synced to speech, a transcript announced once per line, full muted mode, reduced motion, keyboard only, two input methods.
 
 **Test strategy**
@@ -54,7 +54,7 @@ The **kit** (the reusable skeleton) is three packages under `packages/`. The two
 
 ```
 packages/core  @ghost-examiner/core  pure TS: no React, no DOM   inputs contract, Morse, engine, ghost state, speech timeline, LLM, i18n
-packages/web   @ghost-examiner/web   TS + browser APIs, no React  Web Speech, getUserMedia, MediaPipe, pdf/docx parsing, fetch providers, effect runtime
+packages/web   @ghost-examiner/web   TS + browser APIs, no React  Web Speech, getUserMedia, MediaPipe, text/Markdown parsing, fetch providers, effect runtime
 packages/ui    @ghost-examiner/ui    React                        <Ghost>, captions, input widgets, confirm dialog, privacy notice, app shell
 apps/ghost-interview, apps/ghost-defense                          content + config + screens, built only from packages/*
 netlify/functions/llm.mts                                         thin proxy, reuses @ghost-examiner/core prompt templates
@@ -119,6 +119,8 @@ Decisions:
 Zero dependencies. valibot only if guards get messy, after asking.
 
 ### D10. Document parsing (ghost-defense) (decided)
+> Status 2026-12-04: only text (`.txt`), Markdown (`.md`) and pasted text are built. PDF and DOCX below were not built; they are a known limit and the next step (README, Known limits).
+
 Local only, lazy-loaded: `pdfjs-dist` for PDF, `mammoth` for DOCX, plain text and Markdown natively. Size cap (about 2 MB, ~50 pages). Text is split into sections locally; only selected excerpts go to the LLM in real mode. In demo mode, a heuristic question generator (headings + key sentences + templates) works offline.
 
 ### D11. Sign input: **stretch goal** (decided)

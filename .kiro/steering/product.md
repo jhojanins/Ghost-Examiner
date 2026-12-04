@@ -19,7 +19,7 @@ An original 2D examiner (glasses, bow tie, clipboard), calm with dry humor, neve
 
 ## Apps (each in its own folder, both built only from the kit)
 - `apps/ghost-interview`: accessible job-interview practice. The ghost asks interview questions, listens, follows up, and gives constructive feedback.
-- `apps/ghost-defense`: defense of a thesis, project or AI-assisted work. The user uploads a document; the ghost asks questions about it to check the user really understands it.
+- `apps/ghost-defense`: defense of a thesis, project or AI-assisted work. The user uploads a text or Markdown file, or pastes text; the ghost asks questions about it to check the user really understands it.
 
 ## Input methods
 Voice, keyboard and Morse code (tap). A personalized small-vocabulary sign input is an optional stretch goal.

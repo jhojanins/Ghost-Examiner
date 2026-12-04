@@ -35,7 +35,7 @@ description: Visual design rules for Ghost Examiner (landing page, ghost-defense
 - Never `transition: all`. Only opacity and transform.
 
 ## Never
-- Time pressure visuals: countdowns, progress bars that drain, urgent reds.
+- Time pressure visuals: countdowns, progress bars that drain, urgent reds. One owner exception (2026-12-03): the "Sending in 3…" countdown with Cancel before a pause-send in Voice conversation; keep it calm and still (no draining ring, no red).
 - Flashing or strobing, auto-play audio, scoring theatrics (big scores, confetti, pass/fail stamps).
 
 ## Accessibility

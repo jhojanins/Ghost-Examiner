@@ -15,7 +15,7 @@ Decisions and trade-offs: `docs/ARCHITECTURE.md` (final).
 - Ghost: hand-authored SVG, CSS transforms, one `requestAnimationFrame` loop, text-driven lip-sync timeline.
 - State machines: hand-written reducers with effects as data. No XState.
 - i18n via typed message catalogs (`en`, `es`); the `es` catalog must have the same keys as `en` (checked by the compiler).
-- Documents (ghost-defense): `pdfjs-dist`, `mammoth`, plain text and Markdown, lazy-loaded, parsed locally.
+- Documents (ghost-defense): text and Markdown files or pasted text, parsed locally. PDF (`pdfjs-dist`) and Word (`mammoth`) are not built: known limit, next step.
 
 ## LLM
 - All LLM access goes through the `LLMProvider` interface. `DemoProvider` is the default and needs no key; real providers fall back to demo automatically. Details: `netlify-proxy-safety` skill.

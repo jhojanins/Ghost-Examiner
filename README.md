@@ -41,7 +41,7 @@ Use fictional files. The samples are fictional.
 
 ### Known limits
 
-- **PDF is not supported.** Use `.txt` or `.md`, or paste the text.
+- **PDF and Word (.docx) are not supported yet** (what's next). Use a text (`.txt`) or Markdown (`.md`) file, or paste the text.
 - **Brave blocks speech recognition.** The app says so and falls back to typing.
 - **Free-tier rate limits.** When Gemini is busy, that turn is answered by the demo rules and labeled; after two failures in a row the rest of the session is demo.
 - **Practice only.** Feedback is never a grade or a hiring or academic verdict.
@@ -49,7 +49,8 @@ Use fictional files. The samples are fictional.
 
 ## Accessibility and privacy
 
-- No time limits, no countdowns, no auto-send: every answer is shown and **confirmed by you** before it is evaluated.
+- No time limits. Typed answers are always shown and **confirmed by you** (Send) before they are evaluated.
+- **Send after a pause** (Voice conversation only): your live words are shown while you speak; after a pause (default 4 s, adjustable 2 to 10 s, or Off) a visible "Sending in 3…" countdown with **Cancel** runs before sending. Speaking again cancels it, fewer than 2 words are never sent, and saying nothing never times out.
 - At least two input methods per question (typing always works); everything works by keyboard; WCAG 2.2 AA, checked with axe in English and Spanish, with reduced motion on and off.
 - The microphone is used only when you press the voice button, or after each question if you chose Voice conversation; you can turn it off at any time.
 - Demo mode sends nothing. In AI mode, only excerpts of your file (at most 6,000 characters per request) and your confirmed answers go to Google Gemini through our proxy. Nothing is stored: no accounts, no server-side storage, no tracking. The proxy logs only the task, status code and latency.
