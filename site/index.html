@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 58V28a22 22 0 0 1 44 0v30l-7.3-5-7.3 5-7.4-5-7.3 5-7.4-5z' fill='%23e3fbf4' stroke='%230b1020' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='29' r='7' fill='none' stroke='%23e8a13a' stroke-width='3.5'/%3E%3Ccircle cx='40' cy='29' r='7' fill='none' stroke='%23e8a13a' stroke-width='3.5'/%3E%3Ccircle cx='24' cy='29' r='2.5' fill='%230b1020'/%3E%3Ccircle cx='40' cy='29' r='2.5' fill='%230b1020'/%3E%3Cpath d='M32 45l-7-4v8zM32 45l7-4v8z' fill='%23e8892f' stroke='%230b1020' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <title>Ghost Examiner: practice a conversation with a calm ghost</title>
     <meta name="description" content="Practice a job interview or the defense of your own work with a calm ghost examiner, by voice or typing, at your own pace. Free, no account, captions always on." />
-    <meta name="theme-color" content="#080c1a" />
+    <meta name="theme-color" content="#1c1c1e" />
     <!-- Social cards: the image is site/og-image.png (1200x630), drawn from site/og-image.svg. Crawlers need an absolute URL. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ghost Examiner" />
@@ -221,6 +221,82 @@
         .value { font-size: 1.125rem; }
         .card { padding: var(--space-2); }
       }
+
+      /*
+       * Polish 3: graphite and one accent (amber), a serif display face from the system, mono for
+       * small labels. No gradients except the ghost's spotlight; no cards: rows split by hairlines.
+       * Contrast on #1c1c1e: --text 16.4:1, --text-muted 7.1:1, amber 9.2:1.
+       */
+      :root {
+        --bg-start: #1c1c1e; --bg-end: #1c1c1e; --surface: #26262a; --surface-top: #26262a;
+        --text: #f5f5f7; --text-muted: #a8a8ad; --panel-edge: #77777d; --hairline: rgb(245 245 247 / 0.1);
+        --amber: #f0b54a; --mint: #f0b54a; --warm: #f0b54a; --on-accent: #1c1c1e; --accent: #f0b54a;
+        --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, ui-serif, Georgia, serif;
+        --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+        --radius-s: 10px; --radius: 16px; --radius-l: 24px;
+      }
+      body { background: var(--bg-start); font-size: 1rem; }
+      .wrap { max-width: 72rem; }
+      h1, h2, h3 { font-family: var(--serif); font-weight: 600; }
+      h1 { font-size: clamp(3rem, 8vw, 5.5rem); line-height: 0.98; letter-spacing: -0.03em; }
+      h2 { font-size: 2rem; letter-spacing: -0.02em; }
+      .brand { font-family: var(--serif); font-size: 1.25rem; font-weight: 600; }
+      .brand::before { width: 0.5rem; height: 0.5rem; margin-right: 0; background: var(--amber); box-shadow: none; }
+      .langs a, .still { border-width: 1px; border-radius: var(--radius-s); }
+      body:not(:has(#es:target)) .langs a[hreflang='en'],
+      body:has(#es:target) .langs a[hreflang='es'] { border-color: var(--text); background: var(--text); color: var(--bg-start); }
+      .still input { accent-color: var(--amber); }
+      .value { max-width: 30ch; font-family: var(--serif); font-size: clamp(1.25rem, 2.4vw, 1.75rem); line-height: 1.35; }
+      .facts { max-width: 52ch; font-family: var(--mono); font-size: 0.875rem; line-height: 1.7; }
+      .motes { display: none; }
+      .stage::before { background: radial-gradient(closest-side, rgb(240 181 74 / 0.16), transparent); }
+      .stage::after { background: radial-gradient(closest-side, rgb(240 181 74 / 0.22), transparent); }
+      @media (min-width: 56rem) {
+        .hero { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); padding-block: var(--space-6) 5rem; }
+        .value { font-size: 1.75rem; }
+      }
+      /* The preview: one flat surface; the question in the display serif, labels in mono. */
+      .chat { border: 1px solid var(--hairline); border-radius: var(--radius-l); background: var(--surface); box-shadow: 0 16px 40px -20px rgb(0 0 0 / 0.6); }
+      .callbar, .bubble .who, .callbar .mode { font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.02em; }
+      .callbar .mode { border-color: var(--panel-edge); border-radius: 999px; }
+      .callbar .live::before { box-shadow: none; }
+      .bubble.ghostly { padding: 0; border: 0; background: none; font-family: var(--serif); font-size: clamp(1.375rem, 2.6vw, 1.875rem); font-weight: 600; line-height: 1.25; letter-spacing: -0.015em; }
+      .bubble .who { margin-bottom: var(--space-1); color: var(--text-muted); font-weight: 500; }
+      .bubble blockquote { margin-top: var(--space-2); border-left: 3px solid var(--amber); border-radius: 0 var(--radius-s) var(--radius-s) 0; background: color-mix(in srgb, var(--amber) 9%, var(--surface)); font-family: var(--serif); font-size: 1.125rem; font-weight: 400; letter-spacing: 0; }
+      .bubble.you { border: 1px solid color-mix(in srgb, var(--amber) 40%, transparent); border-radius: var(--radius); background: color-mix(in srgb, var(--amber) 6%, var(--surface)); }
+      .chat figcaption { max-width: 65ch; font-size: 0.875rem; }
+      /* The two practices: rows split by hairlines, the name in the serif, what you bring in mono. */
+      .apps { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--hairline); }
+      .card, .card:hover, .card:has(a:focus-visible) {
+        display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-1);
+        padding: var(--space-4) 0; border: 0; border-bottom: 1px solid var(--hairline); border-radius: 0;
+        background: none; box-shadow: none; transform: none;
+      }
+      @media (min-width: 48rem) {
+        .card, .card:hover, .card:has(a:focus-visible) { grid-template-columns: 18rem minmax(0, 1fr); column-gap: var(--space-4); }
+        .card h3 { grid-row: span 3; }
+      }
+      .card h3 { font-size: 2rem; letter-spacing: -0.02em; }
+      .card h3 a { color: var(--text); text-decoration-color: var(--amber); text-decoration-thickness: 2px; }
+      .card:hover h3 a { color: var(--amber); }
+      .card p { max-width: 60ch; }
+      .card a::after { border-radius: 0; }
+      .card .bring { font-size: 0.9375rem; }
+      .chip { border: 0; padding: 0; border-radius: 0; font-family: var(--mono); font-size: 0.75rem; letter-spacing: 0.02em; }
+      .chip::before { content: '\2014\00a0'; color: var(--panel-edge); }
+      /* The steps really are a sequence: numbered rows in mono, no boxes. */
+      .steps { grid-template-columns: 1fr; gap: 0; border-top: 1px solid var(--hairline); }
+      @media (min-width: 48rem) { .steps { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--space-4); border-top: 0; } }
+      .steps li { flex-direction: column; gap: var(--space-1); padding: var(--space-2) 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; background: none; color: var(--text-muted); }
+      .steps li::before { content: counter(step, decimal-leading-zero) / ''; display: block; width: auto; height: auto; border: 0; border-radius: 0; color: var(--amber); font-family: var(--mono); font-size: 0.75rem; font-weight: 500; }
+      .privacy { margin: var(--space-6) 0 0; padding: var(--space-2) 0 0; border: 0; border-top: 1px solid var(--hairline); border-radius: 0; font-size: 0.875rem; }
+      footer { border-top-color: var(--hairline); font-size: 0.875rem; }
+      :focus-visible { outline-color: var(--amber); }
+      @media (max-width: 30rem) {
+        .chat { padding: var(--space-2); }
+        .card, .card:hover { padding: var(--space-3) 0; }
+        .bubble.ghostly { font-size: 1.25rem; }
+      }
     </style>
   </head>
   <body>
@@ -243,17 +319,17 @@
         </div>
         <div class="pitch">
         <h1 class="reveal d1" translate="no">Ghost Examiner</h1>
-        <p class="value reveal d2 en">Practice a conversation with a calm ghost examiner, at your own pace.</p>
-        <p class="facts reveal d2 en">A job interview, or a defense of your own work. No account, no time limit.</p>
-        <p class="value reveal d2 es" lang="es">Practica una conversación con un examinador fantasma tranquilo, a tu ritmo.</p>
-        <p class="facts reveal d2 es" lang="es">Una entrevista de trabajo o la defensa de tu propio trabajo. Sin cuenta, sin límite de tiempo.</p>
+        <p class="value reveal d2 en">A calm ghost asks you questions out loud, waits for your answer, and quotes your own file back to you.</p>
+        <p class="facts reveal d2 en">Job interview or thesis defense. Voice or typing. No account, no time limit, and demo mode sends nothing.</p>
+        <p class="value reveal d2 es" lang="es">Un fantasma tranquilo te hace preguntas en voz alta, espera tu respuesta y te cita tu propio archivo.</p>
+        <p class="facts reveal d2 es" lang="es">Entrevista de trabajo o defensa de tesis. Por voz o escribiendo. Sin cuenta, sin límite de tiempo, y el modo demo no envía nada.</p>
         </div>
       </div>
 
       <main>
       <div class="en">
         <section class="peek reveal d2" aria-labelledby="peek-en">
-          <h2 id="peek-en">A conversation, not a quiz</h2>
+          <h2 id="peek-en">It asks about what you actually wrote</h2>
           <figure class="chat">
             <p class="callbar"><span class="live">Listening</span><span class="mode">Demo mode</span></p>
             <div class="bubble ghostly"><span class="who">The examiner</span>Explain this part in your own words. What is its main point?
@@ -262,7 +338,7 @@
             <figcaption>A still preview of Ghost Defense with its fictional sample file. Your words appear as you speak, and nothing is sent until you pause or press Send.</figcaption>
           </figure>
         </section>
-        <h2 class="choose reveal d3">Choose a practice</h2>
+        <h2 class="choose reveal d3">Two ways to practice</h2>
         <ul class="apps">
           <li class="card interview reveal d3">
             <h3><a href="interview/">Ghost Interview</a></h3>
@@ -278,7 +354,7 @@
           </li>
         </ul>
         <section class="how reveal d4" aria-labelledby="how-en">
-          <h2 id="how-en">How it works</h2>
+          <h2 id="how-en">One question at a time</h2>
           <ol class="steps">
             <li>Pick a practice and a language.</li>
             <li>The ghost asks one question at a time. Answer by voice or typing, with no time limit.</li>
@@ -293,7 +369,7 @@
 
       <div class="es" lang="es">
         <section class="peek reveal d2" aria-labelledby="peek-es">
-          <h2 id="peek-es">Una conversación, no un cuestionario</h2>
+          <h2 id="peek-es">Pregunta sobre lo que de verdad escribiste</h2>
           <figure class="chat">
             <p class="callbar"><span class="live">Escuchando</span><span class="mode">Modo demo</span></p>
             <div class="bubble ghostly"><span class="who">El examinador</span>Explica esta parte con tus palabras. ¿Cuál es su idea principal?
@@ -302,7 +378,7 @@
             <figcaption>Una vista fija de la Defensa fantasma con su archivo de ejemplo ficticio. Tus palabras aparecen mientras hablas, y no se envía nada hasta que haces una pausa o pulsas Enviar.</figcaption>
           </figure>
         </section>
-        <h2 class="choose reveal d3">Elige una práctica</h2>
+        <h2 class="choose reveal d3">Dos formas de practicar</h2>
         <ul class="apps">
           <li class="card interview reveal d3">
             <h3><a href="interview/">Entrevista fantasma</a></h3>
@@ -318,7 +394,7 @@
           </li>
         </ul>
         <section class="how reveal d4" aria-labelledby="how-es">
-          <h2 id="how-es">Cómo funciona</h2>
+          <h2 id="how-es">Una pregunta a la vez</h2>
           <ol class="steps">
             <li>Elige una práctica y un idioma.</li>
             <li>El fantasma hace una pregunta a la vez. Responde por voz o escribiendo, sin límite de tiempo.</li>
