@@ -121,8 +121,8 @@
   max-width: 42rem;
   margin-inline: auto;
   padding: var(--space-3);
-  /* The 3:1 edge, tinted toward the accent (mixing only lightens it: 3.9:1 or more on the page). */
-  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--panel-edge));
+  /* The 3:1 edge in plain grey (3.9:1 on the page): the accent is kept for actions. */
+  border: 1px solid var(--panel-edge);
   border-radius: var(--radius);
   background: var(--card-fill);
   box-shadow:
@@ -441,4 +441,36 @@ input[type='file']::file-selector-button {
 input[type='file']::file-selector-button:hover {
   border-color: var(--text-muted);
   background: rgb(245 245 247 / 0.06);
+}
+/* Quotes from the user's file, everywhere: an accent rule, a faint accent wash, the text in the serif. */
+.ge-main .ge-quote {
+  border-left-width: 3px;
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+.ge-main .ge-quote-text {
+  font-family: var(--font-display);
+  font-size: var(--text-20);
+  line-height: 1.45;
+}
+/* Honest notes (demo label in the feedback and summary): a quiet line with a grey rule, not a dashed box. */
+.ge-main :is(.ge-feedback-demo, .ge-mode-label.ge-mode-label) {
+  border-radius: 0;
+}
+.ge-main .ge-feedback-demo {
+  padding: 0 0 0 var(--space-2);
+  border: 0;
+  border-left: 2px solid var(--panel-edge);
+  color: var(--text-muted);
+  font-size: var(--text-14);
+}
+.ge-main .ge-feedback h3 {
+  margin-top: var(--space-3);
+  font-size: var(--text-20);
+}
+.ge-main .ge-feedback h3.ge-feedback-label {
+  margin-top: var(--space-3);
+  font-weight: 500;
+  color: var(--text-muted);
+  font-size: var(--text-14);
 }
