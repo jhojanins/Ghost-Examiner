@@ -1,7 +1,7 @@
-/* Amber accent for this app (design §5.3): on --bg-end 10.4:1, --on-accent on it 13.3:1.
+/* Amber accent for this app (design §5.3): on --bg-start 9.2:1, --on-accent on it 9.2:1.
    Imported after the kit styles, so it overrides the interview accent. */
 :root {
-  --accent: #ffd27a;
+  --accent: #f0b54a;
 }
 
 /* Ghost and captions on top, the mode label, the current step, then the transcript. Normal flow
@@ -550,4 +550,98 @@
 .ge-main > .gd-ghost {
   padding-bottom: var(--space-1);
   background: radial-gradient(60% 14% at 50% 92%, color-mix(in srgb, var(--accent) 16%, transparent), transparent);
+}
+
+/*
+ * Polish 3: graphite and amber. The stage keeps one spotlight (the ghost is the hero); every other
+ * surface is flat. The question reads as the page's headline, in the display serif.
+ */
+.gd-session .gd-stage {
+  border-color: var(--hairline);
+  background:
+    radial-gradient(55% 16% at 50% 66%, color-mix(in srgb, var(--accent) 12%, transparent), transparent),
+    radial-gradient(closest-side at 50% 36%, color-mix(in srgb, var(--accent) 6%, transparent), transparent),
+    var(--surface);
+  box-shadow: var(--shadow);
+}
+.gd-question {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 2.6vw, 2rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.gd-panel .ge-quote {
+  background: color-mix(in srgb, var(--accent) 9%, var(--surface));
+}
+.gd-panel .ge-quote-text {
+  font-family: var(--font-display);
+  font-size: var(--text-20);
+  line-height: 1.45;
+}
+.gd-bubble--user {
+  border-color: color-mix(in srgb, var(--accent) 40%, transparent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface));
+}
+/* Waiting, long wait and the fallback note: one calm note style, an accent rule on the left. */
+.gd-wait:has(p) {
+  border: 0;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 var(--radius-s) var(--radius-s) 0;
+  background: var(--surface);
+}
+.gd-choice,
+.gd-choice--voice {
+  border-color: var(--hairline);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: none;
+}
+.gd-choice--voice {
+  border-color: var(--accent);
+}
+.gd-state {
+  border: 1px solid var(--hairline);
+  background: var(--bg-start);
+}
+.ge-main > .gd-ghost {
+  background: radial-gradient(55% 14% at 50% 92%, color-mix(in srgb, var(--accent) 14%, transparent), transparent);
+}
+/* The step heading is a quiet label; the ghost's question is the headline. No card inside the panel. */
+.gd-panel:has(.gd-question) > h2 {
+  font-family: var(--font-mono);
+  font-size: var(--text-14);
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-muted);
+}
+.gd-panel--chat .gd-bubble--ghost {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* Panels: the plain grey edge (3:1+), never the accent. */
+.ge-main .gd-panel {
+  border-color: var(--panel-edge);
+}
+/* Intro choices: two rows in the panel, split by a divider, not cards inside a card. */
+.gd-choices {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+.ge-main .gd-choice {
+  padding: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--hairline);
+  border-radius: 0;
+  background: none;
+}
+.ge-main .gd-choice--voice {
+  border-top: 0;
+}
+/* The recommended start is the one filled button on the screen. --on-accent on amber is 9.2:1. */
+.ge-main .gd-choice--voice .ge-button {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
 }
