@@ -272,7 +272,7 @@ describe('Edge Function /api/llm: logs (Req 11.5, 12.2)', () => {
     await handleLlm(post(BODIES['defense-reply']), deps);
     await handleLlm(post('{not json'), deps);
     expect(logs.map((l) => JSON.parse(l))).toEqual([
-      { task: 'defense-reply', status: 200, ms: 25, up: 200 }, // up: Gemini's status, a number only
+      { task: 'defense-reply', status: 200, ms: 25, up: 200, prov: 'gemini' }, // up: Gemini's status, a number only
       { task: null, status: 400, ms: 25 }, // no upstream call, no up
     ]);
     for (const line of logs) {
@@ -442,7 +442,7 @@ describe('Edge Function /api/llm/stream: streamed replies (design §5, task 22)'
   it('times out with 504 when the first event is slow, and logs task, status and latency only', async () => {
     const { deps, logs } = setup({ timeoutMs: 30 }, (init) => new Promise((_, reject) => init?.signal?.addEventListener('abort', () => reject(new DOMException('aborted', 'AbortError')))));
     expect((await stream(deps)).status).toBe(504);
-    expect(logs.map((l) => JSON.parse(l))).toEqual([{ task: 'defense-reply', status: 504, ms: 25, up: 0 }]); // 0: no answer
+    expect(logs.map((l) => JSON.parse(l))).toEqual([{ task: 'defense-reply', status: 504, ms: 25, up: 0, prov: 'gemini' }]); // 0: no answer
   });
 });
 
@@ -499,5 +499,87 @@ describe('Edge Function /api/llm: one retry on a passing upstream failure (owner
     expect(r.status).toBe(200);
     expect(await r.text()).toBe('{"kind":"acknowledgment","say":["Good."]}');
     expect(before.calls).toHaveLength(2);
+  });
+});
+
+describe('Edge Function /api/llm: Groq as the automatic second provider', () => {
+  const GROQ_KEY = 'groq-test-key-not-real-0002';
+  const REPLY = '{"kind":"acknowledgment","say":["Good."]}';
+  const groqEnv = (name: string) => ({ GEMINI_API_KEY: KEY, GROQ_API_KEY: GROQ_KEY })[name];
+  const groq = (content: unknown, extra: Record<string, unknown> = {}, finish = 'stop') =>
+    new Response(JSON.stringify({ choices: [{ message: { role: 'assistant', content, ...extra }, finish_reason: finish }] }), { status: 200 });
+  /** Gemini fails (both tries), then Groq answers with `groqAnswer`. */
+  const geminiDown = (groqAnswer: () => Response) => {
+    const { deps, calls, logs } = setup({ env: groqEnv }, async () => new Response('busy', { status: 503 }));
+    deps.fetch = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      calls.push({ url: String(url), init: init ?? {} });
+      return String(url).includes('groq.com') ? groqAnswer() : new Response('busy', { status: 503 });
+    }) as unknown as typeof fetch;
+    return { deps, calls, logs };
+  };
+  const groqCall = (calls: { url: string; init: RequestInit }[]) => calls.find((c) => c.url.includes('groq.com'));
+
+  it('Gemini fails after its retry, then Groq answers: 200 with the provider header, counted in the cap, logged as prov groq', async () => {
+    const { deps, calls, logs } = geminiDown(() => groq(REPLY));
+    const r = await handleLlm(post(BODIES['defense-reply']), deps);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('x-llm-provider')).toBe('groq');
+    expect(await r.text()).toBe(REPLY);
+    expect(calls.map((c) => (c.url.includes('groq.com') ? 'groq' : 'gemini'))).toEqual(['gemini', 'gemini', 'groq']);
+    const sent = JSON.parse(String(groqCall(calls)!.init.body));
+    expect(sent).toMatchObject({ model: 'openai/gpt-oss-120b', reasoning_effort: 'low', max_completion_tokens: 400 + 1024, stream: false });
+    expect(sent.messages.map((m: { role: string }) => m.role)).toEqual(['system', 'user']);
+    expect((groqCall(calls)!.init.headers as Record<string, string>).authorization).toBe(`Bearer ${GROQ_KEY}`);
+    expect(await deps.control.get(`count-${new Date(1000).toISOString().slice(0, 10)}`)).toBe('2'); // Gemini's request and Groq's
+    expect(JSON.parse(logs[0])).toEqual({ task: 'defense-reply', status: 200, ms: expect.any(Number), up: 503, gup: 200, prov: 'groq' });
+    expect(logs[0]).not.toContain(GROQ_KEY);
+    expect(logs[0]).not.toContain('SECRET-ANSWER');
+  });
+  it('the stream endpoint gets the Groq answer as one chunk', async () => {
+    const { deps } = geminiDown(() => groq(REPLY));
+    const r = await handleLlm(post(BODIES['defense-reply'], { path: '/api/llm/stream' }), deps);
+    expect(r.status).toBe(200);
+    expect(r.headers.get('x-llm-provider')).toBe('groq');
+    expect(await r.text()).toBe(REPLY);
+  });
+  it("both fail: Gemini's error as before, logged with both statuses", async () => {
+    const { deps, logs } = geminiDown(() => new Response('detail', { status: 500 }));
+    const r = await handleLlm(post(BODIES['defense-reply']), deps);
+    expect(r.status).toBe(502);
+    expect(r.headers.get('x-llm-provider')).toBeNull();
+    expect(JSON.parse(logs[0])).toMatchObject({ up: 503, gup: 500, prov: 'groq' });
+  });
+  it('without GROQ_API_KEY, Groq is skipped silently', async () => {
+    const { deps, calls } = setup({}, async () => new Response('busy', { status: 503 }));
+    expect((await handleLlm(post(BODIES['defense-reply']), deps)).status).toBe(502);
+    expect(calls.every((c) => c.url.includes('googleapis.com'))).toBe(true);
+    expect(calls).toHaveLength(2);
+  });
+  it('Gemini answers: Groq is never called, and the answer names gemini', async () => {
+    const { deps, calls } = setup({ env: groqEnv });
+    const r = await handleLlm(post(BODIES['defense-reply']), deps);
+    expect(r.headers.get('x-llm-provider')).toBe('gemini');
+    expect(groqCall(calls)).toBeUndefined();
+  });
+  it('Groq output that is not a JSON object, empty, or cut is bad-output: the client falls back', async () => {
+    for (const bad of [groq('Sure! Here is my answer.'), groq(''), groq(null), groq('{"kind": "ack'), groq(REPLY, {}, 'length'), new Response('not json', { status: 200 })]) {
+      const { deps } = geminiDown(() => bad);
+      const r = await handleLlm(post(BODIES['defense-reply']), deps);
+      expect(r.status).toBe(502);
+      expect(r.headers.get('x-llm-provider')).toBeNull();
+    }
+  });
+  it('uses only message.content: a reasoning field, a think block or a code fence around the JSON are left out', async () => {
+    for (const answer of [groq(REPLY, { reasoning: 'The student said SECRET things; I think {"kind":"correction"}.' }), groq(`<think>{"x":1}</think>\n\`\`\`json\n${REPLY}\n\`\`\``)]) {
+      const { deps } = geminiDown(() => answer);
+      const r = await handleLlm(post(BODIES['defense-reply']), deps);
+      expect(await r.text()).toBe(REPLY);
+    }
+  });
+  it('does not call Groq when the daily cap is reached by the Gemini request', async () => {
+    const { deps, calls } = geminiDown(() => groq(REPLY));
+    await deps.control.set('cap', '1', { onlyIfNew: true });
+    expect((await handleLlm(post(BODIES['defense-reply']), deps)).status).toBe(502);
+    expect(groqCall(calls)).toBeUndefined();
   });
 });

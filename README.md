@@ -33,7 +33,7 @@ Use fictional files. The samples are fictional.
 |---|---|
 | Ghost Interview | Works. Feedback is a **keyword-based demo evaluator**, not AI, and is labeled as such. |
 | Ghost Defense, offline | Works with no key: questions and replies come from simple rules on your device, labeled "Demo mode". |
-| Ghost Defense, AI | Works through our proxy with **Google Gemini**, only after an explicit consent screen. On Gemini's free tier, Google may use the content to improve its products and **human reviewers may read it**. |
+| Ghost Defense, AI | Works through our proxy with **Google Gemini** (and **Groq** as an automatic fallback), only after an explicit consent screen. On their free tiers, the content may be used to improve their products and **humans may read it**. |
 | Labels | Every screen says whether replies come from AI, the demo rules, or a mix. Quotes are shown only if they are found in your file. |
 | Ghost voice and captions | Local browser voices, live captions, mouth synced to the words, full muted mode. |
 | Voice answers | Browser speech recognition. Verified by hand: **Brave on macOS** (the ghost speaks; Brave blocks recognition, so typing is used). Chrome and Safari: covered by automated tests in Chromium with fake speech APIs; a hand check in real Chrome and Safari is **not logged yet**. |
@@ -43,7 +43,8 @@ Use fictional files. The samples are fictional.
 
 - **PDF and Word (.docx) are not supported yet** (what's next). Use a text (`.txt`) or Markdown (`.md`) file, or paste the text.
 - **Brave blocks speech recognition.** The app says so and falls back to typing.
-- **Free-tier rate limits.** When Gemini is busy, that turn is answered by the demo rules and labeled; after two failures in a row the rest of the session is demo.
+- **Free-tier rate limits.** When Gemini is busy, the proxy asks Groq once (if the owner set a Groq key); when both fail, that turn is answered by the demo rules and labeled; after two failed turns in a row the rest of the session is demo.
+- **Two AI services.** An AI answer may come from Google Gemini or, as a fallback, from Groq (free tiers of both; humans may read what they receive). The labels say AI either way; which one answered is only in the proxy's response header and log.
 - **Practice only.** Feedback is never a grade or a hiring or academic verdict.
 - **Morse input** was designed (spec c) but postponed; it is not in the apps.
 
@@ -53,7 +54,7 @@ Use fictional files. The samples are fictional.
 - **Send after a pause** (Voice conversation only): your live words are shown while you speak; after a pause (default 4 s, adjustable 2 to 10 s, or Off) a visible "Sending in 3…" countdown with **Cancel** runs before sending. Speaking again cancels it, fewer than 2 words are never sent, and saying nothing never times out.
 - At least two input methods per question (typing always works); everything works by keyboard; WCAG 2.2 AA, checked with axe in English and Spanish, with reduced motion on and off.
 - The microphone is used only when you press the voice button, or after each question if you chose Voice conversation; you can turn it off at any time.
-- Demo mode sends nothing. In AI mode, only excerpts of your file (at most 6,000 characters per request) and your confirmed answers go to Google Gemini through our proxy. Nothing is stored: no accounts, no server-side storage, no tracking. The proxy logs only the task, status code and latency.
+- Demo mode sends nothing. In AI mode, only excerpts of your file (at most 6,000 characters per request) and your confirmed answers go to Google Gemini (or Groq when Gemini is busy) through our proxy. Nothing is stored: no accounts, no server-side storage, no tracking. The proxy logs only the task, status codes, latency and which provider answered.
 - The proxy has a rate limit, a daily cap and a kill switch, and never sends the API key to the browser.
 
 ## Run it locally

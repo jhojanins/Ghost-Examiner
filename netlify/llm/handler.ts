@@ -8,8 +8,12 @@ import { buildDefensePrompt, defenseSchema, makeTag, parseDefenseRequest, type D
  * Checks, in order, each with its own status: POST (405), same-origin from this site or one of
  * its deploys (403), JSON content type (415), body size (413), shape and caps per task (400 or
  * 413), the kill switch (503 `disabled`) and the daily cap (429), both in Netlify Blobs. Then it
- * builds the prompt from the core templates and calls Gemini with the server key.
- * Upstream bodies are never forwarded; logs hold only the task, the status and the latency.
+ * builds the prompt from the core templates and calls Gemini with the server key. When Gemini
+ * still fails after its one retry, Groq (OpenAI-compatible, optional `GROQ_API_KEY`) gets one
+ * call, counted against the daily cap like any upstream request; then the client's demo rules.
+ * A good answer names its provider in the `x-llm-provider` header (not in the body, which the
+ * client's strict guard reads). Upstream bodies are never forwarded; logs hold only the task, the
+ * status, the latency and the provider.
  */
 /**
  * The Blobs store `llm-control` (design §2.3): `kill` ("on" stops the proxy), `cap` (requests per
@@ -45,6 +49,10 @@ const RETRY_DELAY_MS = 1500;
 const RETRY_STATUSES = new Set([429, 500, 503]); // passing failures; other 4xx would fail again
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'; // when GEMINI_MODEL is not set (docs/DEPLOY.md)
 const GEMINI = 'https://generativelanguage.googleapis.com/v1beta/models';
+const GROQ = 'https://api.groq.com/openai/v1/chat/completions';
+const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b'; // when GROQ_MODEL is not set
+const GROQ_MODEL_ID = /^[a-z0-9][a-z0-9./_-]{0,99}$/i;
+const GROQ_REASONING_TOKENS = 1024; // room for the low-effort reasoning on top of the answer's own cap
 const DEFAULT_CAP = 300; // owner decision 3
 const WHOLE = /^\d+$/;
 
@@ -56,8 +64,9 @@ const fail = (status: number, error: ErrorCode, headers: Record<string, string> 
  * upstream failure from outside. Only these three words: never a value, a secret or upstream text.
  */
 type Why = 'config' | 'store' | 'upstream';
-/** What the log line records: the task and, when Gemini was called, its HTTP status (0: no answer). */
-type Seen = { task: string | null; up?: number };
+type Provider = 'gemini' | 'groq';
+/** What the log line records: the task, Gemini's HTTP status (0: no answer), Groq's (`gup`), and the last provider called. */
+type Seen = { task: string | null; up?: number; gup?: number; prov?: Provider };
 const unavailable = (status: number, why: Why) =>
   new Response(JSON.stringify({ error: 'unavailable', why }), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
 
@@ -124,7 +133,7 @@ function geminiBody(req: DefenseRequest, deps: LlmDeps): string {
   });
 }
 
-const TEXT_HEADERS = { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store' };
+const textHeaders = (provider: Provider) => ({ 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-store', 'x-llm-provider': provider });
 
 /**
  * One upstream call with one retry (owner decision 2026-11-20): after 429, 500, 503 or a network
@@ -151,6 +160,7 @@ async function callGemini(req: DefenseRequest, deps: LlmDeps, clientSignal: Abor
   const key = deps.env('GEMINI_API_KEY');
   const model = deps.env('GEMINI_MODEL') || DEFAULT_MODEL;
   if (!key || !MODEL_ID.test(model)) return unavailable(503, 'config');
+  seen.prov = 'gemini';
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), deps.timeoutMs ?? TIMEOUT_MS);
   const signal = AbortSignal.any([timeout.signal, clientSignal]); // a client that goes away stops the call
@@ -162,7 +172,7 @@ async function callGemini(req: DefenseRequest, deps: LlmDeps, clientSignal: Abor
     const raw = await readCapped(upstream.body, UPSTREAM_MAX_BYTES);
     const text = raw === undefined ? undefined : modelText(raw);
     if (text === undefined) return fail(502, 'bad-output');
-    return new Response(text, { status: 200, headers: TEXT_HEADERS });
+    return new Response(text, { status: 200, headers: textHeaders('gemini') });
   } catch {
     seen.up ??= 0;
     return unavailable(timeout.signal.aborted ? 504 : 502, 'upstream');
@@ -219,6 +229,7 @@ async function streamGemini(req: DefenseRequest, deps: LlmDeps, clientSignal: Ab
   if (!key || !MODEL_ID.test(model)) return unavailable(503, 'config');
   const timeout = new AbortController();
   const timer = setTimeout(() => timeout.abort(), deps.timeoutMs ?? TIMEOUT_MS);
+  seen.prov = 'gemini';
   const upstreamAbort = new AbortController();
   const signal = AbortSignal.any([timeout.signal, clientSignal, upstreamAbort.signal]);
   let source: AsyncGenerator<string>;
@@ -268,8 +279,77 @@ async function streamGemini(req: DefenseRequest, deps: LlmDeps, clientSignal: Ab
       },
       cancel: stop, // the client went away: stop the upstream call
     }),
-    { status: 200, headers: TEXT_HEADERS },
+    { status: 200, headers: textHeaders('gemini') },
   );
+}
+
+/**
+ * The answer in a Groq (OpenAI-compatible) reply: only `message.content` of the first choice, when
+ * it stopped normally; any `reasoning` field is ignored. Anything around the JSON object (a think
+ * block, a code fence, a sentence) is cut, and what is left must parse as a JSON object.
+ */
+function groqText(raw: string): string | undefined {
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return undefined;
+  }
+  const choice = (data as { choices?: { finish_reason?: string; message?: { content?: unknown } }[] }).choices?.[0];
+  const content = choice?.finish_reason === 'stop' ? choice.message?.content : undefined;
+  if (typeof content !== 'string') return undefined;
+  const plain = content.replace(/<think>[\s\S]*?<\/think>/g, '');
+  const text = plain.slice(plain.indexOf('{'), plain.lastIndexOf('}') + 1);
+  if (text === '' || text.length > TEXT_MAX_CHARS) return undefined;
+  try {
+    const value: unknown = JSON.parse(text);
+    return typeof value === 'object' && value !== null && !Array.isArray(value) ? text : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Groq's key and model, or undefined when there is no key (Groq is skipped silently) or the model name is odd. */
+function groqConfig(deps: LlmDeps): { key: string; model: string } | undefined {
+  const key = deps.env('GROQ_API_KEY');
+  const model = deps.env('GROQ_MODEL') || DEFAULT_GROQ_MODEL;
+  return key && GROQ_MODEL_ID.test(model) ? { key, model } : undefined;
+}
+
+/** One Groq call, not retried, within what is left of the request's timeout. A stream gets the whole answer as one chunk. */
+async function callGroq(req: DefenseRequest, cfg: { key: string; model: string }, deps: LlmDeps, clientSignal: AbortSignal, seen: Seen, ms: number): Promise<Response> {
+  seen.prov = 'groq';
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), ms);
+  const signal = AbortSignal.any([timeout.signal, clientSignal]);
+  const prompt = buildDefensePrompt(req, makeTag(deps.randomBytes(4)));
+  const body = JSON.stringify({
+    model: cfg.model,
+    messages: [
+      { role: 'system', content: prompt.system },
+      { role: 'user', content: prompt.user },
+    ],
+    reasoning_effort: 'low',
+    max_completion_tokens: req.maxOutputTokens + GROQ_REASONING_TOKENS,
+    stream: false,
+  });
+  try {
+    const upstream = await deps.fetch(GROQ, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${cfg.key}` }, body, signal });
+    seen.gup = upstream.status;
+    if (!upstream.ok) {
+      await upstream.body?.cancel().catch(() => {});
+      return upstream.status === 429 ? fail(429, 'rate-limited') : unavailable(502, 'upstream');
+    }
+    const raw = await readCapped(upstream.body, UPSTREAM_MAX_BYTES);
+    const text = raw === undefined ? undefined : groqText(raw);
+    if (text === undefined) return fail(502, 'bad-output');
+    return new Response(text, { status: 200, headers: textHeaders('groq') });
+  } catch {
+    seen.gup ??= 0;
+    return unavailable(timeout.signal.aborted ? 504 : 502, 'upstream');
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 /**
@@ -319,14 +399,35 @@ async function route(req: Request, deps: LlmDeps, seen: Seen, started: number): 
   }
   if (gate === 'disabled') return fail(503, 'disabled');
   if (gate === 'capped') return fail(429, 'rate-limited');
-  return streaming ? streamGemini(parsed.value, deps, req.signal, seen) : callGemini(parsed.value, deps, req.signal, seen);
+  const first = streaming ? await streamGemini(parsed.value, deps, req.signal, seen) : await callGemini(parsed.value, deps, req.signal, seen);
+  const groq = groqConfig(deps);
+  if (first.ok || !groq || req.signal.aborted) return first;
+  const left = started + (deps.timeoutMs ?? TIMEOUT_MS) - deps.now(); // Groq shares the request's one timeout
+  if (left <= 0) return first;
+  // One more upstream request: it passes the kill switch and the daily cap again, and is counted.
+  try {
+    if ((await admit(deps.control, started)) !== 'ok') return first;
+  } catch {
+    return first;
+  }
+  const second = await callGroq(parsed.value, groq, deps, req.signal, seen, left);
+  return second.ok ? second : first; // both failed: Gemini's answer, as before Groq existed
 }
 
 export async function handleLlm(req: Request, deps: LlmDeps): Promise<Response> {
   const started = deps.now();
   const seen: Seen = { task: null };
   const res = await route(req, deps, seen, started);
-  // Only the task, the status, the latency and Gemini's numeric status: never a body, a key or a header (Req 11.5, 12.2).
-  deps.log(JSON.stringify({ task: seen.task, status: res.status, ms: deps.now() - started, ...(seen.up !== undefined && { up: seen.up }) }));
+  // Only the task, the status, the latency, the upstream numeric statuses and the provider: never a body, a key or a header (Req 11.5, 12.2).
+  deps.log(
+    JSON.stringify({
+      task: seen.task,
+      status: res.status,
+      ms: deps.now() - started,
+      ...(seen.up !== undefined && { up: seen.up }),
+      ...(seen.gup !== undefined && { gup: seen.gup }),
+      ...(seen.prov && { prov: seen.prov }),
+    }),
+  );
   return res;
 }

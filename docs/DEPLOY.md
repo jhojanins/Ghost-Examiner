@@ -58,6 +58,8 @@ Ghost Defense's real AI mode calls Google Gemini through our proxy (`/api/llm`).
 |---|---|---|
 | `GEMINI_API_KEY` | your key from Google AI Studio | **yes**, tick it |
 | `GEMINI_MODEL` | `gemini-3.5-flash-lite` | no |
+| `GROQ_API_KEY` | optional: your key from the Groq console; when missing, the Groq fallback is skipped | **yes**, tick it |
+| `GROQ_MODEL` | optional, default `openai/gpt-oss-120b` | no |
 Why this model: it is free of charge on the Gemini free tier, it supports JSON output with a schema, and Google calls it its cost-efficient model for high-volume, simple data tasks, which fits short questions and replies. (Checked 2026-11-19 on Google's [pricing](https://aistudio.google.com/docs/pricing) and [model](https://aistudio.google.com/docs/models/gemini-3.5-flash-lite) pages.)
 Where to set them, in Netlify:
 1. On the import page (Step 2), click **Add environment variables** if it is there. If the page has no such button, finish the import, then go to **Project configuration → Environment variables → Add a variable → Add a single variable** right away. The variables then apply from the next deploy, as said above.

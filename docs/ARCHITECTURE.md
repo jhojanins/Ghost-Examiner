@@ -20,6 +20,7 @@ flowchart LR
   edge["Netlify Edge Function<br/>/api/llm and /api/llm/stream"]
   blobs[("Netlify Blobs<br/>kill switch, daily cap")]
   gemini[("Google Gemini<br/>free tier")]
+  groq[("Groq<br/>free tier, fallback")]
   gi --> ui
   gd --> ui
   ui --> web --> core
@@ -27,6 +28,7 @@ flowchart LR
   gd -- "after consent, same origin" --> edge
   edge --> blobs
   edge -- "server key" --> gemini
+  edge -- "only if Gemini fails" --> groq
 ```
 
 **Guards**
@@ -34,7 +36,7 @@ flowchart LR
 - **Untrusted text:** file text and answers go only inside blocks with a random tag per request, after the fixed instructions and before a reminder; control and zero-width characters and the tag itself are removed; instruction-like text is counted, never obeyed (property P27).
 - **Output guards:** strict hand-written checks in core (exact keys, types, lengths, no markup or links, the interface language) on every model output, streamed or whole (P25, P28).
 - **Consent:** an explicit screen before the first request of every session, with two equal choices; nothing leaves the browser before "Continue with AI" (tested with a request recorder).
-- **Proxy limits:** same-origin check, 24 KB body cap, per-request input caps, rate limit (20 per minute per IP), a daily cap and a kill switch in Netlify Blobs, one retry on transient upstream errors, and no upstream text in responses or logs. The build fails if a key appears in `dist/`.
+- **Proxy limits:** same-origin check, 24 KB body cap, per-request input caps, rate limit (20 per minute per IP), a daily cap and a kill switch in Netlify Blobs, one retry on transient upstream errors, then one call to Groq (`GROQ_API_KEY`, optional; model `GROQ_MODEL`, default `openai/gpt-oss-120b`) when Gemini still fails, counted against the daily cap as its own request, and no upstream text in responses or logs. Groq's answer is the same prompt through its OpenAI-compatible endpoint (low reasoning effort, only `message.content` kept) and goes through the same client guards; a good answer names its provider in the `x-llm-provider` header, and the log line records it as `prov`. For `/api/llm/stream`, Groq's answer arrives as one chunk. The build fails if a key appears in `dist/`.
 - **Honest fallback:** a failed AI turn is answered by the demo rules and labeled; two failures in a row pin demo for the session.
 
 **Accessibility rules**
@@ -101,6 +103,7 @@ Free, no bundle cost, ES and EN. Not in Firefox; in Chrome, audio is usually pro
 - Provider chain in the client: `BYOK (if set) → Proxy → Demo`, falling back automatically on `rate-limited`, `unavailable` or `bad-output`, with a non-blocking notice in the ghost's voice.
 - The proxy accepts only **task-shaped requests** (`generate-questions`, `evaluate-answer`, `follow-up`) with size caps; prompts are built server-side from `@ghost-examiner/core` templates.
 - Per-IP rate limit via the function's `config.rateLimit` (Free plan: code-based rules, per IP + domain, 2 rules per project) ([Netlify rate limiting](https://docs.netlify.com/manage/security/secure-access-to-sites/rate-limiting/)).
+- Since 2026-12-04 the proxy tries **Groq** once when Gemini still fails after its retry, before the client's demo rules. The consent screen and privacy notice name both services; the AI / Demo / Mixed labels are unchanged, since both are AI.
 - The Google project behind the key has **no billing**, so quota exhaustion returns 429 and costs nothing. On the free tier, Google may use content to improve its products and human reviewers may read it ([Gemini API logs policy](https://ai.google.dev/gemini-api/docs/logs-policy)); hence the privacy warning. Groq states it does not retain inference data by default and may keep abuse logs up to 30 days ([GroqCloud: Your data](https://console.groq.com/docs/your-data)).
 - The function never logs request bodies. Model names live in config.
 

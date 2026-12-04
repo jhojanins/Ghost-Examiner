@@ -30,9 +30,9 @@ const T = {
     field: 'Your answer',
     send: 'Send',
     prompt: 'What does this part show about your project?',
-    aiLabel: "Questions and replies come from AI: Google Gemini, through this site's server.",
+    aiLabel: "Questions and replies come from AI: Google Gemini, or Groq when Gemini is busy, through this site's server.",
     demoLabel: 'Demo mode: questions and feedback come from simple rules, not AI.',
-    mixedLabel: "Mixed: some questions or replies come from simple rules, the rest from AI (Google Gemini, through this site's server).",
+    mixedLabel: "Mixed: some questions or replies come from simple rules, the rest from AI (Google Gemini, or Groq when Gemini is busy, through this site's server).",
   },
   es: {
     type: 'Escribir',
@@ -50,7 +50,7 @@ const T = {
     demo: 'Pasar a la demo sin conexión',
     question: 'Pregunta 1 de 4',
     prompt: '¿Qué muestra esta parte sobre tu proyecto?',
-    aiLabel: 'Las preguntas y respuestas salen de IA: Google Gemini, a través del servidor de este sitio.',
+    aiLabel: 'Las preguntas y respuestas salen de IA: Google Gemini, o Groq cuando Gemini está ocupado, a través del servidor de este sitio.',
   },
 } as const;
 type Lang = keyof typeof T;

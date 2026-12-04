@@ -57,7 +57,7 @@ export const kitMessages = defineCatalog(
     'privacy.noPersonalData':
       'Please do not enter personal or sensitive data, such as your full name, address, health or money details. Made-up examples work just as well.',
     'privacy.freeTier':
-      "AI mode (Ghost Defense only): parts of your file's text and the answers you confirm are sent to Google Gemini through this site's server, which logs none of it. Gemini's free tier may use what it receives to improve Google's products, and human reviewers may read it; Google may keep it under its own terms. The app names the service and asks you first, and you can always continue offline.",
+      "AI mode (Ghost Defense only): parts of your file's text and the answers you confirm are sent to Google Gemini (or to Groq when Gemini is busy) through this site's server, which logs none of it. Their free tiers may use what they receive to improve their products, and humans may read it; each may keep it under its own terms. The app names the service and asks you first, and you can always continue offline.",
     'privacy.accept': 'I understand, start',
     'privacy.notNow': 'Not now',
     'privacy.close': 'Close',
@@ -173,9 +173,9 @@ export const kitMessages = defineCatalog(
     'defense.summary.again': 'Start again with this file',
     'defense.summary.new': 'Use another file',
     // Consent before real mode (design §6.1, Req 3.1). Plain and exact; no jokes.
-    'defense.provider.gemini': "Google Gemini, through this site's server",
+    'defense.provider.gemini': "Google Gemini, or Groq when Gemini is busy, through this site's server",
     // The upload screen names both possible providers: the choice comes after the preview (Req 1.1, 3.2).
-    'defense.provider.choice': "Google Gemini, through this site's server, if you choose AI after the preview; otherwise simple rules on your device (offline demo)",
+    'defense.provider.choice': "Google Gemini, or Groq when Gemini is busy, through this site's server, if you choose AI after the preview; otherwise simple rules on your device (offline demo)",
     'defense.consent.heading': 'Before the AI reads your file',
     'defense.consent.provider': 'Who answers: {provider}.',
     'defense.consent.sent':
@@ -183,7 +183,7 @@ export const kitMessages = defineCatalog(
     'defense.consent.notSent': 'What is not sent: the file, the rest of its text, audio, camera images, and anything you typed but did not confirm.',
     'defense.consent.storage': "This app stores nothing, and this site's server does not log what is sent.",
     'defense.consent.dataUse.gemini':
-      "Google's free tier may use what it receives to improve its products, and human reviewers may read it. Do not include sensitive, confidential or personal information.",
+      "The free tiers of Google Gemini and Groq may use what they receive to improve their products, and humans may read it. Do not include sensitive, confidential or personal information.",
     'defense.consent.practice': 'Replies are practice feedback, not a grade.',
     'defense.consent.ai': 'Continue with AI',
     'defense.consent.offline': 'Continue offline (demo)',
@@ -246,7 +246,7 @@ export const kitMessages = defineCatalog(
     'privacy.noPersonalData':
       'Por favor, no escribas datos personales ni sensibles, como tu nombre completo, tu dirección o datos de salud o de dinero. Los ejemplos inventados funcionan igual de bien.',
     'privacy.freeTier':
-      'Modo con IA (solo en la Defensa fantasma): partes del texto de tu archivo y las respuestas que confirmas se envían a Google Gemini a través del servidor de este sitio, que no registra nada de eso. El nivel gratuito de Gemini puede usar lo que recibe para mejorar los productos de Google, y personas que lo revisan pueden leerlo; Google puede guardarlo según sus propias condiciones. La app te dice qué servicio es y te pregunta antes, y siempre puedes seguir sin conexión.',
+      'Modo con IA (solo en la Defensa fantasma): partes del texto de tu archivo y las respuestas que confirmas se envían a Google Gemini (o a Groq cuando Gemini está ocupado) a través del servidor de este sitio, que no registra nada de eso. Sus niveles gratuitos pueden usar lo que reciben para mejorar sus productos, y personas pueden leerlo; cada uno puede guardarlo según sus propias condiciones. La app te dice qué servicio es y te pregunta antes, y siempre puedes seguir sin conexión.',
     'privacy.accept': 'Entendido, empezar',
     'privacy.notNow': 'Ahora no',
     'privacy.close': 'Cerrar',
@@ -352,8 +352,8 @@ export const kitMessages = defineCatalog(
     'defense.summary.copied': 'Resumen copiado.',
     'defense.summary.again': 'Empezar de nuevo con este archivo',
     'defense.summary.new': 'Usar otro archivo',
-    'defense.provider.gemini': 'Google Gemini, a través del servidor de este sitio',
-    'defense.provider.choice': 'Google Gemini, a través del servidor de este sitio, si eliges IA después de la vista previa; si no, reglas simples en tu dispositivo (demo sin conexión)',
+    'defense.provider.gemini': 'Google Gemini, o Groq cuando Gemini está ocupado, a través del servidor de este sitio',
+    'defense.provider.choice': 'Google Gemini, o Groq cuando Gemini está ocupado, a través del servidor de este sitio, si eliges IA después de la vista previa; si no, reglas simples en tu dispositivo (demo sin conexión)',
     'defense.consent.heading': 'Antes de que la IA lea tu archivo',
     'defense.consent.provider': 'Quién responde: {provider}.',
     'defense.consent.sent':
@@ -361,7 +361,7 @@ export const kitMessages = defineCatalog(
     'defense.consent.notSent': 'Qué no se envía: el archivo, el resto de su texto, audio, imágenes de cámara y nada de lo que escribiste sin confirmar.',
     'defense.consent.storage': 'Esta app no guarda nada, y el servidor de este sitio no registra lo que se envía.',
     'defense.consent.dataUse.gemini':
-      'El nivel gratuito de Google puede usar lo que recibe para mejorar sus productos, y personas que lo revisan pueden leerlo. No incluyas información sensible, confidencial ni personal.',
+      'Los niveles gratuitos de Google Gemini y Groq pueden usar lo que reciben para mejorar sus productos, y personas pueden leerlo. No incluyas información sensible, confidencial ni personal.',
     'defense.consent.practice': 'Las respuestas son comentarios de práctica, no una calificación.',
     'defense.consent.ai': 'Seguir con IA',
     'defense.consent.offline': 'Seguir sin conexión (demo)',
