@@ -281,7 +281,7 @@ function Session({ handle, keyboard, demo, motionPaused, onMotionChange, onResta
       onPrivacy={() => setReadOnlyPrivacy(true)}
     >
       <div className="gi-stage">
-        <div className="gi-ghost">
+        <div className="gi-ghost ge-aura">
           <Ghost ref={ghostRef} pose={pose} locale={locale} />
         </div>
         <Captions line={line} />

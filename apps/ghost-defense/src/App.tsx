@@ -292,7 +292,7 @@ export function App() {
       motionControl={<MotionToggle locale={locale} paused={motionPaused} onChange={setMotionPaused} />}
       onPrivacy={() => setReadOnlyPrivacy(true)}
     >
-      <div className="gd-ghost">
+      <div className="gd-ghost ge-aura">
         <Ghost ref={ghostRef} pose={pose} locale={locale} />
       </div>
       {panel}
@@ -338,6 +338,8 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
   const panelId = useId();
   const [readOnlyPrivacy, setReadOnlyPrivacy] = useState(false);
   const { ref: ghostRef, pose } = useGhostPose(ghostState(view, GHOST_SEED), line?.origin, motionPaused);
+  // The word under the ghost: the microphone decides "listening"; otherwise the ghost's own activity.
+  const stageState = voiceView.listening ? 'listening' : pose.activity === 'speaking' || pose.activity === 'thinking' ? pose.activity : 'idle';
   useEffect(() => speech.setLocale(locale), [locale]);
 
   const question = state.followUp ?? state.pack.questions[state.questionIndex];
@@ -656,20 +658,21 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
       {/* A conversation (batch 7): the ghost and captions on the left (top on narrow screens), the turn on the right. */}
       <div className="gd-session">
         <div className="gd-stage">
-          <div className="gd-ghost">
+          <div className="gd-ghost ge-aura">
             <Ghost ref={ghostRef} pose={pose} locale={locale} />
           </div>
-          {voiceView.listening && (
-            // Decorative: VoiceInput's status already says "Listening…" to screen readers.
-            <p className="gd-listening" aria-hidden="true">
-              <span className="gd-rings" />
-              {m['live.listening']}
-            </p>
-          )}
+          {/* The stage's state in words (polish 2). Decorative: VoiceInput's status and the captions already reach screen readers. */}
+          <p className="gd-state" data-state={stageState} aria-hidden="true">
+            <span className="gd-state-dot" />
+            {stageState === 'listening' ? m['live.listening'] : m[`stage.${stageState}`]}
+            {!sound.on && <span className="gd-state-muted">{m['stage.muted']}</span>}
+          </p>
           <Captions line={line} />
         </div>
         <div className="gd-turn">
           <ModeLabel locale={locale} mode={labelMode(view.defense)} provider={k['defense.provider.gemini']} />
+          {/* Earlier lines sit above the current turn, as a compact history (polish 2). */}
+          <Transcript lines={transcript} locale={locale} compact />
           {panel}
           <div className="gd-wait">
             {/* Always mounted, so each new line is announced (whole lines, polite). */}
@@ -697,7 +700,6 @@ function Session({ run, fileLang, motionPaused, onMotionChange, voiceChosen, voi
           </div>
         </div>
       </div>
-      <Transcript lines={transcript} locale={locale} />
       <PrivacyDialog open={readOnlyPrivacy} locale={locale} mode="read-only" onAccept={() => {}} onDismiss={() => setReadOnlyPrivacy(false)} />
     </AppShell>
   );

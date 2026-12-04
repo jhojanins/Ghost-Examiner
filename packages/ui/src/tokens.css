@@ -1,7 +1,8 @@
 /* Design tokens (design §5.3, ghost-visual-polish skill). Contrast for every text pair is computed in the design's table. */
 :root {
-  --bg-start: #0b1020;
-  --bg-end: #14264d;
+  /* Polish 2: a deeper ink, so the stage's aura carries the light. Only darker: every light-text pair gains contrast. */
+  --bg-start: #080c1a;
+  --bg-end: #111f42;
   --surface: #101a36;
   --text: #f4f7fb;
   --text-muted: #c3cee4;
@@ -22,7 +23,17 @@
   --space-3: 1.5rem;
   --space-4: 2rem;
   --space-6: 3rem;
-  --radius: 0.75rem;
+  --radius: 0.875rem;
+  /* Polish 2: one radius per level (controls, cards, the stage) and one warm highlight for quotes. */
+  --radius-s: 0.625rem;
+  --radius-l: 1.75rem;
+  --warm: #ffc979;
+  --hairline: rgb(255 255 255 / 0.08);
+  --track-tight: -0.025em;
+  /* State colors for the stage's aura (decorative; the state label under the ghost carries the meaning). */
+  --state-listen: var(--accent);
+  --state-think: #8cc8ff;
+  --state-speak: var(--warm);
   --measure: 65ch;
   --fade: 220ms;
   --lift: 120ms;

@@ -171,3 +171,163 @@
     text-align: left;
   }
 }
+
+/*
+ * Polish 2: one typographic voice and one elevation system.
+ * Type: the system stack, headings heavier and tighter. Elevation: a lighter surface and a hairline,
+ * not a grey drop shadow. Controls use --radius-s, cards --radius, the stage --radius-l.
+ */
+h1,
+h2,
+h3,
+.ge-title {
+  font-weight: 750;
+  letter-spacing: var(--track-tight);
+}
+.ge-header {
+  border-bottom-color: var(--hairline);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+}
+.ge-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* A small accent mark before the app's name: the app's colour at a glance. Decorative. */
+.ge-title::before {
+  content: '';
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+.ge-button {
+  border-radius: var(--radius-s);
+}
+/* The primary action feels pressable: a darker bottom edge that flattens on press. --on-accent on --accent stays 13:1+. */
+.ge-button--primary,
+.ge-button--primary:hover {
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 0.22);
+}
+.ge-button--primary:hover {
+  background: color-mix(in srgb, var(--accent) 88%, #fff);
+}
+.ge-button--primary:active {
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.22);
+}
+.ge-main :is(.gd-panel, .gi-card, .ge-confirm, .ge-consent, .ge-feedback, .ge-upload, .ge-preview-panel, .ge-transcript) {
+  box-shadow: inset 0 1px 0 var(--hairline);
+}
+.ge-main :is(.gd-panel, .gi-card) {
+  box-shadow:
+    0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.6),
+    inset 0 1px 0 var(--hairline);
+}
+.ge-main :is(.gd-panel, .gi-card, .ge-confirm, .ge-consent, .ge-feedback, .ge-upload, .ge-preview-panel) h2 {
+  font-size: 1.625rem;
+}
+
+/*
+ * The stage (polish 2): a state-coloured aura behind the ghost, a visual heartbeat. An app adds
+ * `ge-aura` to the ghost's wrapper. idle: a slow breath; listening: rings that grow outward;
+ * thinking: three dots orbiting slowly; speaking: a gentle bounce; sound off: dimmed.
+ * Decorative only (text states carry the meaning). No flashes: every cycle is 1.2 s or slower and
+ * fades. All of it stops with prefers-reduced-motion and Pause motion (the rules above), leaving a
+ * still aura in the state's colour.
+ */
+.ge-aura {
+  --aura: color-mix(in srgb, var(--accent) 55%, transparent);
+  position: relative;
+  isolation: isolate;
+}
+.ge-aura::before,
+.ge-aura::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -10% -24% 0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+/* The aura reaches past the ghost; it never makes the page scroll sideways. */
+.ge-main {
+  overflow-x: clip;
+}
+.ge-aura::before {
+  background: radial-gradient(closest-side, var(--aura), transparent);
+  opacity: 0.55;
+  animation: ge-breathe 4.8s ease-in-out infinite alternate;
+  transition: opacity 600ms ease;
+}
+@keyframes ge-breathe {
+  from {
+    transform: scale(0.94);
+    opacity: 0.45;
+  }
+  to {
+    transform: scale(1.04);
+    opacity: 0.65;
+  }
+}
+/* Listening: rings in the app's accent, growing outward from the ghost. */
+.ge-aura:has(.ge-ghost[data-activity='listening']) {
+  --aura: color-mix(in srgb, var(--state-listen) 60%, transparent);
+}
+.ge-aura:has(.ge-ghost[data-activity='listening'])::after {
+  inset: -2% -12% 6%;
+  border: 2px solid color-mix(in srgb, var(--state-listen) 70%, transparent);
+  opacity: 0.45; /* the still ring shown when motion is off */
+  animation: ge-ring-out 2.6s ease-out infinite;
+}
+@keyframes ge-ring-out {
+  from {
+    transform: scale(0.85);
+    opacity: 0.7;
+  }
+  to {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+/* Thinking: three small dots on a slow orbit (9 s a turn). */
+.ge-aura:has(.ge-ghost[data-activity='thinking']) {
+  --aura: color-mix(in srgb, var(--state-think) 45%, transparent);
+}
+.ge-aura:has(.ge-ghost[data-activity='thinking'])::after {
+  inset: -8% -16% 2%;
+  background:
+    radial-gradient(circle, var(--state-think) 0 3px, transparent 4px) 50% 0 / 14px 14px no-repeat,
+    radial-gradient(circle, var(--state-think) 0 3px, transparent 4px) 6% 72% / 14px 14px no-repeat,
+    radial-gradient(circle, var(--state-think) 0 3px, transparent 4px) 94% 72% / 14px 14px no-repeat;
+  opacity: 0.85;
+  animation: ge-orbit 9s linear infinite;
+}
+@keyframes ge-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+/* Speaking: the warm light, with a gentle bounce. */
+.ge-aura:has(.ge-ghost[data-activity='speaking'], .ge-ghost[data-activity='reacting']) {
+  --aura: color-mix(in srgb, var(--state-speak) 60%, transparent);
+}
+.ge-aura:has(.ge-ghost[data-activity='speaking'])::before {
+  animation: ge-bounce 1.3s ease-in-out infinite alternate;
+}
+@keyframes ge-bounce {
+  from {
+    transform: scale(0.97);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(1.06);
+    opacity: 0.8;
+  }
+}
+/* Sound off: the whole aura dims (captions and the mouth carry the conversation). */
+:root:has(.ge-sound-button[aria-pressed='false']) .ge-aura::before,
+:root:has(.ge-sound-button[aria-pressed='false']) .ge-aura::after {
+  filter: saturate(0.2);
+  opacity: 0.18;
+}

@@ -6,7 +6,7 @@
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M10 58V28a22 22 0 0 1 44 0v30l-7.3-5-7.3 5-7.4-5-7.3 5-7.4-5z' fill='%23e3fbf4' stroke='%230b1020' stroke-width='3' stroke-linejoin='round'/%3E%3Ccircle cx='24' cy='29' r='7' fill='none' stroke='%23e8a13a' stroke-width='3.5'/%3E%3Ccircle cx='40' cy='29' r='7' fill='none' stroke='%23e8a13a' stroke-width='3.5'/%3E%3Ccircle cx='24' cy='29' r='2.5' fill='%230b1020'/%3E%3Ccircle cx='40' cy='29' r='2.5' fill='%230b1020'/%3E%3Cpath d='M32 45l-7-4v8zM32 45l7-4v8z' fill='%23e8892f' stroke='%230b1020' stroke-width='1.5' stroke-linejoin='round'/%3E%3C/svg%3E" />
     <title>Ghost Examiner: practice a conversation with a calm ghost</title>
     <meta name="description" content="Practice a job interview or the defense of your own work with a calm ghost examiner, by voice or typing, at your own pace. Free, no account, captions always on." />
-    <meta name="theme-color" content="#0b1020" />
+    <meta name="theme-color" content="#080c1a" />
     <!-- Social cards: the image is site/og-image.png (1200x630), drawn from site/og-image.svg. Crawlers need an absolute URL. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Ghost Examiner" />
@@ -33,8 +33,10 @@
     </script>
     <style>
       :root {
-        --bg-start: #0b1020;
-        --bg-end: #14264d;
+        --bg-start: #080c1a;
+        --bg-end: #111f42;
+        --warm: #ffc979;
+        --hairline: rgb(255 255 255 / 0.08);
         --surface: #101a36;
         --surface-top: #131f40;
         --text: #f4f7fb;
@@ -48,7 +50,8 @@
         --space-3: 1.5rem;
         --space-4: 2rem;
         --space-6: 3rem;
-        --radius: 0.75rem;
+        --radius: 0.875rem;
+        --radius-l: 1.75rem;
         color-scheme: dark;
       }
       html { background: var(--bg-start); }
@@ -161,7 +164,56 @@
       .bubble blockquote { margin: var(--space-1) 0 0; padding: var(--space-1) var(--space-2); border-left: 4px solid var(--amber); border-radius: 0.25rem; background: var(--bg-start); font-style: italic; }
       .bubble .interim { color: var(--text-muted); font-style: italic; }
       .chat figcaption { color: var(--text-muted); font-size: 0.875rem; }
-      @media (prefers-reduced-motion: reduce) { .stage .ghost { animation: none; } .motes { display: none; } }
+
+      /*
+       * Polish 2: a bolder page. The hero is a split at wide widths (the pitch left, the ghost on its
+       * stage right), the conversation preview is the centerpiece under it, then the two apps.
+       * Type: one system stack, heavy and tight at display size. Elevation: lighter surfaces and hairlines.
+       */
+      h1 { font-size: clamp(2.75rem, 9vw, 5rem); font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+      h2 { font-weight: 750; letter-spacing: -0.025em; }
+      .brand { display: inline-flex; align-items: center; gap: 0.5rem; }
+      .brand::before { content: ''; width: 0.625rem; height: 0.625rem; border-radius: 50%; background: var(--mint); box-shadow: 0.875rem 0 0 var(--amber); margin-right: 0.875rem; }
+      .pitch { display: grid; gap: var(--space-2); justify-items: center; }
+      .stage .ghost { z-index: 1; }
+      /* The stage: a lit floor under the ghost and a slow breathing aura, as in the apps. */
+      .stage::before { inset: 6% 4% 10%; background: radial-gradient(closest-side, rgb(255 201 121 / 0.22), rgb(127 245 212 / 0.08) 60%, transparent); animation: breathe 4.8s ease-in-out infinite alternate; }
+      .stage::after { content: ''; position: absolute; left: 14%; right: 14%; bottom: 6%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, rgb(127 245 212 / 0.22), transparent); }
+      @keyframes breathe { from { transform: scale(0.94); opacity: 0.75; } to { transform: scale(1.04); opacity: 1; } }
+      @media (min-width: 56rem) {
+        .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; justify-items: start; gap: var(--space-4); padding-block: var(--space-6); text-align: left; }
+        .hero .stage { grid-column: 2; grid-row: 1; justify-self: center; width: min(440px, 42vw); }
+        .hero .ghost { width: 280px; }
+        .pitch { grid-column: 1; grid-row: 1; justify-items: start; }
+        .value { font-size: 1.5rem; }
+      }
+      /* The preview as a call window: a bar with its state and mode, then the turn. */
+      section.peek { margin-top: 0; }
+      .chat { gap: var(--space-2); padding: var(--space-3) var(--space-4) var(--space-4); border-color: var(--hairline); border-radius: var(--radius-l); background: radial-gradient(80% 60% at 0 0, rgb(255 210 122 / 0.07), transparent 60%), linear-gradient(180deg, var(--surface-top), var(--surface)); box-shadow: 0 2rem 4rem -2rem rgb(0 0 0 / 0.7), inset 0 1px 0 var(--hairline); }
+      .callbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1); margin: 0 0 var(--space-1); padding-bottom: var(--space-2); border-bottom: 1px solid var(--hairline); font-size: 0.875rem; font-weight: 650; }
+      .callbar .live { display: inline-flex; align-items: center; gap: 0.5rem; }
+      .callbar .live::before { content: ''; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--amber); box-shadow: 0 0 0 3px rgb(255 210 122 / 0.25); }
+      .callbar .mode { padding: 0 0.625rem; border: 1px solid color-mix(in srgb, var(--amber) 45%, var(--panel-edge)); border-radius: 999px; color: var(--text-muted); font-weight: 500; }
+      .bubble { font-size: 1.125rem; }
+      .bubble.ghostly { border-color: var(--hairline); background: rgb(255 255 255 / 0.04); font-weight: 650; }
+      .bubble.you { border-color: color-mix(in srgb, var(--amber) 45%, transparent); background: color-mix(in srgb, var(--amber) 7%, var(--bg-start)); }
+      /* The quote as a highlighted excerpt: a warm marker band (--text on about #212324 is 15:1). */
+      .bubble blockquote { border-left-color: var(--warm); background: color-mix(in srgb, var(--warm) 15%, var(--bg-start)); font-weight: 400; }
+      .chat figcaption { margin-top: var(--space-1); }
+      /* The apps: two clear doors, each with its colour, what you bring and its mode. */
+      h2.choose { margin-top: var(--space-6); }
+      .card { gap: var(--space-2); padding: var(--space-4); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--panel-edge)); border-radius: var(--radius-l); background: radial-gradient(90% 70% at 100% 0, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%), linear-gradient(180deg, var(--surface-top), var(--surface)); box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.6), inset 0 1px 0 var(--hairline); }
+      .card:hover, .card:has(a:focus-visible) { border-color: var(--accent); box-shadow: 0 1.5rem 3rem -1.5rem rgb(0 0 0 / 0.7), inset 0 1px 0 var(--hairline); }
+      .card h3 { font-size: clamp(1.5rem, 3vw, 1.875rem); font-weight: 750; letter-spacing: -0.025em; }
+      .card a::after { border-radius: var(--radius-l); }
+      .card:has(a:focus-visible) { outline-offset: 4px; }
+      .steps li { border-color: var(--hairline); background: rgb(16 26 54 / 0.6); }
+      @media (max-width: 30rem) {
+        .chat { padding: var(--space-2); border-radius: var(--radius); }
+        .bubble { max-width: 100%; font-size: 1.0625rem; }
+        .card { padding: var(--space-3) var(--space-2); }
+      }
+      @media (prefers-reduced-motion: reduce) { .stage .ghost, .stage::before { animation: none; } .motes { display: none; } }
       @media (prefers-reduced-motion: reduce) { .reveal { animation: none; } .card { transition: none; } .card:hover, .card:has(a:focus-visible) { transform: none; } }
       @media (max-width: 30rem) {
         .wrap { padding: 0 var(--space-2); }
@@ -189,16 +241,28 @@
         <ul class="motes" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li><li></li></ul>
         <svg class="ghost" viewBox="0 0 240 300" aria-hidden="true" focusable="false"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"></stop><stop offset="0.55" stop-color="#e3fbf4"></stop><stop offset="1" stop-color="#a9e8d6"></stop></linearGradient><radialGradient id="lg-light" cx="0.4" cy="0.3" r="0.8"><stop offset="0" stop-color="#ffffff" stop-opacity="0.9"></stop><stop offset="0.45" stop-color="#ffffff" stop-opacity="0"></stop><stop offset="0.8" stop-color="#a9e8d6" stop-opacity="0"></stop><stop offset="1" stop-color="#a9e8d6" stop-opacity="0.75"></stop></radialGradient><radialGradient id="lg-shadow"><stop offset="0" stop-color="#a9e8d6" stop-opacity="0.55"></stop><stop offset="1" stop-color="#a9e8d6" stop-opacity="0"></stop></radialGradient></defs><g class="ge-shadow" aria-hidden="true"><ellipse cx="120" cy="286" rx="78" ry="10" fill="url(#lg-shadow)"></ellipse></g><g class="ge-figure"><path d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z" fill="none" stroke="#ffffff" stroke-width="5" stroke-opacity="0.14" stroke-linejoin="round"></path><path data-part="body" fill="url(#lg)" d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z"></path><path d="M36,252 C38,210 39,160 40,116 C42,66 78,36 120,36 C162,36 198,66 200,116 C201,160 202,210 204,252 Q190,276 172,258 Q156,278 138,260 Q120,278 102,260 Q84,278 68,258 Q50,276 36,252 Z" fill="url(#lg-light)"></path><g data-part="folds" fill="none" stroke="#a9e8d6" stroke-width="2.5" stroke-linecap="round"><path d="M66,206 Q72,230 68,254"></path><path d="M104,222 Q108,242 104,258"></path><path d="M140,230 Q137,246 140,258"></path></g><g data-part="brows" stroke="#0b1020" stroke-width="5.5" stroke-linecap="round" fill="none"><g class="ge-brow ge-brow-left"><path d="M81,77 Q94,72.5 107,75"></path></g><g class="ge-brow ge-brow-right"><path d="M133,75 Q146,72.5 159,77"></path></g></g><g data-part="eye-left" class="ge-eye"><g class="ge-eye-lid"><ellipse cx="95" cy="108" rx="6.5" ry="8.5" fill="#0b1020"></ellipse><circle cx="97.5" cy="104.5" r="2.2" fill="#ffffff"></circle></g></g><g data-part="eye-right" class="ge-eye"><g class="ge-eye-lid"><ellipse cx="145" cy="108" rx="6.5" ry="8.5" fill="#0b1020"></ellipse><circle cx="147.5" cy="104.5" r="2.2" fill="#ffffff"></circle></g></g><g data-part="glasses"><g fill="none" stroke="#0b1020" stroke-width="8" stroke-linecap="round"><circle cx="95" cy="108" r="19"></circle><circle cx="145" cy="108" r="19"></circle><path d="M114,106 Q120,100 126,106"></path><path d="M76,104 L58,98"></path><path d="M164,104 L182,98"></path></g><g fill="none" stroke="#e8a13a" stroke-width="4" stroke-linecap="round"><circle cx="95" cy="108" r="19"></circle><circle cx="145" cy="108" r="19"></circle><path d="M114,106 Q120,100 126,106"></path><path d="M76,104 L58,98"></path><path d="M164,104 L182,98"></path></g></g><g class="ge-glint" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M77.5,101 Q79.5,94.5 85.5,91.5"></path><path d="M127.5,101 Q129.5,94.5 135.5,91.5"></path></g><g data-part="mouth" class="ge-mouth"><g transform="translate(120 151) scale(1.45) translate(-120 -151)"><path data-viseme="rest" d="M107,150 Q120,147.5 133,150" visibility="visible" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="A" d="M111,145 C111,139 129,139 129,145 C129,156 125,162 120,162 C115,162 111,156 111,145 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="E" d="M105,147.5 Q120,143 135,147.5 Q120,154 105,147.5 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="O" d="M112,151 A8,9 0 1,0 128,151 A8,9 0 1,0 112,151 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="U" d="M115.5,151 A4.5,5 0 1,0 124.5,151 A4.5,5 0 1,0 115.5,151 Z" visibility="hidden" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="MBP" d="M110,149 Q120,152.5 130,149 M112,152 Q120,155 128,152" visibility="hidden" fill="none" fill-rule="evenodd" stroke="#0b1020" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path><path data-viseme="FV" d="M111,148 Q120,144 129,148 L129,153 Q120,156 111,153 Z M113,147.6 H127 V150.4 H113 Z" visibility="hidden" fill="#0b1020" fill-rule="evenodd" stroke="#0b1020" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></g></g><g data-part="bowtie" fill="#e8892f" stroke="#0b1020" stroke-width="2" stroke-linejoin="round"><path d="M120,184 L95,171 Q92,184 95,197 Z"></path><path d="M120,184 L145,171 Q148,184 145,197 Z"></path><path d="M100,178 L111,183 M100,190 L111,185 M140,178 L129,183 M140,190 L129,185" fill="none" stroke-width="1.2"></path><rect x="113" y="177" width="14" height="14" rx="3.5"></rect></g><g data-part="hand-back" fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round"><path d="M148,214 C147,204 157,199 166,202 L176,206 L174,226 C163,230 149,225 148,214 Z"></path></g><g data-part="clipboard" transform="rotate(-6 186 190)" stroke="#0b1020" stroke-linejoin="round"><rect x="158" y="150" width="56" height="78" rx="5" fill="#e8a13a" stroke-width="2"></rect><rect x="163" y="160" width="46" height="63" rx="1.5" fill="#ffffff" stroke-width="1"></rect><path d="M169,172 H192" fill="none" stroke-width="2.2" stroke-linecap="round"></path><path d="M169,182 H203 M169,191 H203 M169,200 H197 M169,209 H201" fill="none" stroke-width="1.2" stroke-linecap="round"></path><rect x="196" y="167" width="8" height="8" rx="1.5" fill="none" stroke-width="1.2"></rect><path d="M197.5,171 L199.5,173.5 L203,168.5" fill="none" stroke-width="1.4" stroke-linecap="round"></path><rect x="173" y="144" width="26" height="12" rx="3" fill="#e3fbf4" stroke-width="2"></rect><circle cx="186" cy="146" r="2.5" fill="#e8a13a" stroke-width="1.5"></circle></g><g data-part="hands" fill="#e3fbf4" stroke="#0b1020" stroke-width="1.8" stroke-linejoin="round"><path d="M152,211 C154,204 164,202 169,207 C172,211 168,216 161,216 C156,216 152,214 152,211 Z"></path><path d="M207,160 C215,158 221,166 219,176 C218,184 211,188 206,184 L204,176 C202,170 202,162 207,160 Z"></path><path d="M209,171 Q213,172 214,176" fill="none" stroke-width="1.2" stroke-linecap="round"></path></g></g></svg>
         </div>
+        <div class="pitch">
         <h1 class="reveal d1" translate="no">Ghost Examiner</h1>
         <p class="value reveal d2 en">Practice a conversation with a calm ghost examiner, at your own pace.</p>
         <p class="facts reveal d2 en">A job interview, or a defense of your own work. No account, no time limit.</p>
         <p class="value reveal d2 es" lang="es">Practica una conversación con un examinador fantasma tranquilo, a tu ritmo.</p>
         <p class="facts reveal d2 es" lang="es">Una entrevista de trabajo o la defensa de tu propio trabajo. Sin cuenta, sin límite de tiempo.</p>
+        </div>
       </div>
 
       <main>
       <div class="en">
-        <h2 class="reveal d2">Choose a practice</h2>
+        <section class="peek reveal d2" aria-labelledby="peek-en">
+          <h2 id="peek-en">A conversation, not a quiz</h2>
+          <figure class="chat">
+            <p class="callbar"><span class="live">Listening</span><span class="mode">Demo mode</span></p>
+            <div class="bubble ghostly"><span class="who">The examiner</span>Explain this part in your own words. What is its main point?
+              <blockquote>"Our team of four built a shared study timer for an online study group."</blockquote></div>
+            <p class="bubble you"><span class="who">You are saying:</span>We built a timer so the class could <span class="interim">take real breaks</span></p>
+            <figcaption>A still preview of Ghost Defense with its fictional sample file. Your words appear as you speak, and nothing is sent until you pause or press Send.</figcaption>
+          </figure>
+        </section>
+        <h2 class="choose reveal d3">Choose a practice</h2>
         <ul class="apps">
           <li class="card interview reveal d3">
             <h3><a href="interview/">Ghost Interview</a></h3>
@@ -213,15 +277,6 @@
             <span class="chip">Offline demo or AI, with your consent</span>
           </li>
         </ul>
-        <section class="peek reveal d4" aria-labelledby="peek-en">
-          <h2 id="peek-en">A conversation, not a quiz</h2>
-          <figure class="chat">
-            <div class="bubble ghostly"><span class="who">The examiner</span>Explain this part in your own words. What is its main point?
-              <blockquote>"Our team of four built a shared study timer for an online study group."</blockquote></div>
-            <p class="bubble you"><span class="who">You are saying:</span>We built a timer so the class could <span class="interim">take real breaks</span></p>
-            <figcaption>A still preview of Ghost Defense with its fictional sample file. Your words appear as you speak, and nothing is sent until you pause or press Send.</figcaption>
-          </figure>
-        </section>
         <section class="how reveal d4" aria-labelledby="how-en">
           <h2 id="how-en">How it works</h2>
           <ol class="steps">
@@ -237,7 +292,17 @@
       </div>
 
       <div class="es" lang="es">
-        <h2 class="reveal d2">Elige una práctica</h2>
+        <section class="peek reveal d2" aria-labelledby="peek-es">
+          <h2 id="peek-es">Una conversación, no un cuestionario</h2>
+          <figure class="chat">
+            <p class="callbar"><span class="live">Escuchando</span><span class="mode">Modo demo</span></p>
+            <div class="bubble ghostly"><span class="who">El examinador</span>Explica esta parte con tus palabras. ¿Cuál es su idea principal?
+              <blockquote>«Nuestro equipo de cuatro personas armó un sistema de riego para el huerto de la escuela.»</blockquote></div>
+            <p class="bubble you"><span class="who">Estás diciendo:</span>Armamos un riego automático para que el huerto <span class="interim">no se secara en vacaciones</span></p>
+            <figcaption>Una vista fija de la Defensa fantasma con su archivo de ejemplo ficticio. Tus palabras aparecen mientras hablas, y no se envía nada hasta que haces una pausa o pulsas Enviar.</figcaption>
+          </figure>
+        </section>
+        <h2 class="choose reveal d3">Elige una práctica</h2>
         <ul class="apps">
           <li class="card interview reveal d3">
             <h3><a href="interview/">Entrevista fantasma</a></h3>
@@ -252,15 +317,6 @@
             <span class="chip">Demo sin conexión o IA, con tu consentimiento</span>
           </li>
         </ul>
-        <section class="peek reveal d4" aria-labelledby="peek-es">
-          <h2 id="peek-es">Una conversación, no un cuestionario</h2>
-          <figure class="chat">
-            <div class="bubble ghostly"><span class="who">El examinador</span>Explica esta parte con tus palabras. ¿Cuál es su idea principal?
-              <blockquote>«Nuestro equipo de cuatro personas armó un sistema de riego para el huerto de la escuela.»</blockquote></div>
-            <p class="bubble you"><span class="who">Estás diciendo:</span>Armamos un riego automático para que el huerto <span class="interim">no se secara en vacaciones</span></p>
-            <figcaption>Una vista fija de la Defensa fantasma con su archivo de ejemplo ficticio. Tus palabras aparecen mientras hablas, y no se envía nada hasta que haces una pausa o pulsas Enviar.</figcaption>
-          </figure>
-        </section>
         <section class="how reveal d4" aria-labelledby="how-es">
           <h2 id="how-es">Cómo funciona</h2>
           <ol class="steps">
