@@ -67,23 +67,66 @@ export function demoQuestions(input: DefenseQuestionsInput, locale: Locale) {
 
 /** How many words of `passage` the answer uses. */
 const overlap = (answer: Set<string>, passage: string) => [...contentWords(passage)].filter((w) => answer.has(w)).length;
-const MATCHED_ENOUGH = 3;
-const SHORT_ANSWER_WORDS = 5;
+const PHRASE_WORDS = { min: 3, max: 8 };
 
+/**
+ * One short phrase of the answer, and whether the file has it word for word (local quote check).
+ * Only letters, digits and apostrophes are kept, so the phrase can never carry markup.
+ */
+function userPhrase(answer: string, excerpts: readonly ExcerptInput[]): { phrase: string; found: boolean } {
+  const clauses = answer
+    .split(/[.,;:!?¿¡()"“”«»\n]+/)
+    .map((c) => c.match(/[\p{L}\p{N}][\p{L}\p{N}'’-]*/gu) ?? [])
+    .filter((ws) => ws.length > 0);
+  // The longest window the file has word for word, the first one on a tie.
+  for (let n = PHRASE_WORDS.max; n >= PHRASE_WORDS.min; n--) {
+    for (const ws of clauses) {
+      for (let i = 0; i + n <= ws.length; i++) {
+        const phrase = ws.slice(i, i + n).join(' ');
+        if (excerpts.some((e) => verifyQuote(phrase, e.text))) return { phrase, found: true };
+      }
+    }
+  }
+  const first = clauses.find((ws) => ws.length >= PHRASE_WORDS.min) ?? clauses[0] ?? [];
+  return { phrase: first.slice(0, PHRASE_WORDS.max).join(' '), found: false };
+}
+
+type Gap = 'number' | 'limit' | 'claim' | 'covered';
+const LIMIT = /\b(but|however|only|limit\w*|cannot|not|without|although)\b|\b(pero|sin embargo|solo|limit\w*|no|sin|aunque)\b/;
+const NUMBER = /\d[\d.,]*\d%?|\d%?/;
+
+/**
+ * What the answer left out of the asked passage: its number, else (when the answer barely used it)
+ * its limit or its claim. Only the question's own passage is pointed at: it was already checked,
+ * while other sentences of the file may be notes or injected text (golden set).
+ */
+function gapOf(quote: string, answer: string, words: Set<string>): { gap: Gap; number?: string } {
+  const number = quote.match(NUMBER)?.[0];
+  if (number && !answer.includes(number)) return { gap: 'number', number };
+  const needed = contentWords(quote).size;
+  if (overlap(words, quote) >= Math.max(2, Math.ceil(needed / 2))) return { gap: 'covered' };
+  return { gap: LIMIT.test(fold(quote)) ? 'limit' : 'claim' };
+}
+
+/**
+ * The offline reply (2 sentences, then one follow-up when allowed): a phrase the user said and
+ * whether the file has it, then what the answer left out of the asked passage, with a question on it.
+ */
 export function demoReply(input: DefenseReplyInput, locale: Locale) {
   const m = kitMessages[locale];
-  const main = input.excerpts.find((e) => verifyQuote(input.quote, e.text)) ?? input.excerpts[0];
+  const main = input.excerpts.find((e) => verifyQuote(input.quote, e.text));
   const words = contentWords(input.answer);
-  const longEnough = input.answer.trim().split(/\s+/).length >= SHORT_ANSWER_WORDS;
-  if (main && longEnough && overlap(words, main.text) >= MATCHED_ENOUGH) {
-    // Quote the sentence the answer is closest to.
-    const best = sentences(main).reduce<{ s?: string; n: number }>((acc, s) => (overlap(words, s) > acc.n ? { s, n: overlap(words, s) } : acc), { n: 0 });
-    return best.s ? { kind: 'acknowledgment', excerptId: main.id, quote: best.s, say: [m['defense.demo.ack']] } : { kind: 'acknowledgment', say: [m['defense.demo.ack']] };
+  const { phrase, found } = userPhrase(input.answer, input.excerpts);
+  const said = phrase === '' ? m['defense.demo.partly'] : format(m[found ? 'defense.demo.said.found' : 'defense.demo.said.missing'], { phrase });
+  if (!main) return input.followUpAllowed ? { kind: 'follow-up', say: [said], followUp: m['defense.demo.followUp'] } : { kind: 'acknowledgment', say: [said] };
+  const { gap, number } = gapOf(input.quote, input.answer, words);
+  const point = { excerptId: main.id, quote: input.quote, say: [said, m[`defense.demo.gap.${gap}`]] };
+  if (input.followUpAllowed) {
+    const followUp = number ? format(m['defense.demo.ask.number'], { number }) : m[gap === 'limit' ? 'defense.demo.ask.limit' : 'defense.demo.ask.claim'];
+    return { kind: 'follow-up', ...point, followUp };
   }
-  if (input.followUpAllowed) return { kind: 'follow-up', say: [m['defense.demo.partly']], followUp: m['defense.demo.followUp'] };
-  return main
-    ? { kind: 'correction', excerptId: main.id, quote: input.quote, say: [m['defense.demo.correction']] }
-    : { kind: 'acknowledgment', say: [m['defense.demo.partly']] };
+  // Summary points go to turns that aren't acknowledgments.
+  return { kind: gap === 'covered' ? 'acknowledgment' : 'correction', ...point };
 }
 
 export function demoSummary(input: DefenseSummaryInput, locale: Locale) {

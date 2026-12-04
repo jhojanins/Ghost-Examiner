@@ -197,6 +197,7 @@ describe('the provider chain in a session (Req 10.1, 10.3, 10.5)', () => {
       locale: 'en',
       defense: { provider, excerpts: docExcerpts, fileLang: 'en' },
       schedule: () => () => {},
+      retryDelaysMs: [], // retries are covered in session.defense.test.ts
     });
     if ('blocked' in handle) throw new Error('blocked');
     handle.dispatch({ type: 'start' });

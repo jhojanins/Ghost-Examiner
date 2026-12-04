@@ -27,7 +27,7 @@ const T = {
     prompt: 'What does this part show about your project?',
     say: ['Your file says something a little different.', 'Compare it with your answer.'],
     mixed: 'This reply comes from simple rules, not AI.',
-    fallback: "My crystal ball is busy. I'll continue with my own notes.",
+    fallback: 'My crystal ball went quiet. The AI did not answer this turn, so I am using my offline notes.',
   },
   es: {
     start: 'Empezar',
@@ -44,7 +44,7 @@ const T = {
     prompt: '¿Qué muestra esta parte sobre tu proyecto?',
     say: ['Tu archivo dice algo un poco distinto.', 'Compáralo con tu respuesta.'],
     mixed: 'Esta respuesta sale de reglas simples, no de IA.',
-    fallback: 'Mi bola de cristal está ocupada. Seguiré con mis propias notas.',
+    fallback: 'Mi bola de cristal se quedó en silencio. La IA no respondió en este turno, así que uso mis notas sin conexión.',
   },
 } as const;
 type Lang = keyof typeof T;
@@ -133,7 +133,7 @@ for (const lang of ['en', 'es'] as const) {
   });
 }
 
-test('en: no first sentence within 8 s (page clock): the fallback line, the demo reply labeled as one demo turn; the stream is stopped', async ({ page, baseURL }) => {
+test('en: no first sentence within 8 s (page clock), three times (retries after 1.5 s and 3 s): the fallback line, the demo reply labeled as one demo turn; each stream is stopped', async ({ page, baseURL }) => {
   await page.clock.install();
   const foreign = await guardNetwork(page, baseURL!);
   const errors = watchErrors(page);
@@ -145,9 +145,17 @@ test('en: no first sentence within 8 s (page clock): the fallback line, the demo
   await page.clock.fastForward(6_500);
   await expect(h2(page, T.en.reply)).toHaveCount(0);
   await page.clock.fastForward(1_600);
+  await expect.poll(() => stream.aborted(page)).toBe(1);
+  // Silent retries: still thinking, no reply yet. The fake answers nothing, so each try times out.
+  for (const [wait, n] of [[1_500, 2], [3_000, 3]] as const) {
+    await expect(h2(page, T.en.reply)).toHaveCount(0);
+    await page.clock.fastForward(wait + 100);
+    await expect.poll(async () => (await stream.bodies(page)).length).toBe(n);
+    await page.clock.fastForward(8_100);
+    await expect.poll(() => stream.aborted(page)).toBe(n);
+  }
   await expect(h2(page, T.en.reply)).toBeFocused();
   await expect(page.getByText(T.en.mixed)).toBeVisible();
-  await expect.poll(() => stream.aborted(page)).toBe(1);
   // The speech fake runs on the page clock too: let the lines play out.
   await expect(async () => {
     await page.clock.fastForward(5_000);

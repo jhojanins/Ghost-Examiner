@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { splitExcerpts } from '../../document/excerpts';
-import type { Locale } from '../../i18n/i18n';
+import { format, type Locale } from '../../i18n/i18n';
 import { kitMessages } from '../../i18n/kit-messages';
 import { createDemoProvider } from '../demo-provider';
 import type { LLMRequest } from '../types';
@@ -100,15 +100,39 @@ describe('demo provider: defense-reply', () => {
     return parsed.ok ? parsed.value : undefined;
   };
 
-  it('acknowledges an answer that uses the key terms of its passage, quoting it', async () => {
-    const r = await check('The payment service was too slow at the evening peak, so a message queue lets checkout answer at once.');
-    expect(r).toMatchObject({ kind: 'acknowledgment', excerptId: design.id });
-    expect(r?.quote).toBeDefined();
+  const m = kitMessages.en;
+
+  it('quotes a phrase the file has word for word, says the answer covers the passage, and asks one grounded question', async () => {
+    const r = await check('Honestly, the payment service could not keep up at night, so we added a queue.');
+    expect(r).toMatchObject({ kind: 'follow-up', excerptId: design.id, quote });
+    expect(r?.say).toEqual([format(m['defense.demo.said.found'], { phrase: 'the payment service could not keep up' }), m['defense.demo.gap.covered']]);
+    expect(r?.followUp).toBe(m['defense.demo.ask.claim']);
   });
 
-  it('asks a follow-up for a vague answer when one is allowed, and otherwise shows what the file says', async () => {
-    expect((await check('It seemed like a good idea.'))?.kind).toBe('follow-up');
+  it('says when the phrase is not in the file and names the limit the answer left out ("could not keep up")', async () => {
+    const r = await check('It seemed like a good idea.');
+    expect(r?.say).toEqual([format(m['defense.demo.said.missing'], { phrase: 'It seemed like a good idea' }), m['defense.demo.gap.limit']]);
+    expect(r).toMatchObject({ kind: 'follow-up', excerptId: design.id, quote, followUp: m['defense.demo.ask.limit'] });
+  });
+
+  it('names a number of the passage the answer left out, and asks where it comes from', async () => {
+    const req = reply('The queue made things faster.');
+    const withNumber = { ...req, input: { ...req.input, quote: 'The page answered in under one second for 95 percent of orders' } } as LLMRequest;
+    const r = parseDefenseReply(await complete(withNumber), { excerpts: excerptsOf('en'), locale: 'en', followUpAllowed: true });
+    expect(r.ok && r.value.say[1]).toBe(m['defense.demo.gap.number']);
+    expect(r.ok && r.value.followUp).toBe(format(m['defense.demo.ask.number'], { number: '95' }));
+  });
+
+  it('without a follow-up: two sentences, a correction for a vague answer and an acknowledgment for a covering one', async () => {
     expect(await check('It seemed like a good idea.', false)).toMatchObject({ kind: 'correction', excerptId: design.id, quote });
+    expect((await check('The payment service could not keep up, so a message queue takes the orders.', false))?.kind).toBe('acknowledgment');
+  });
+
+  it('is deterministic, and keeps only letters and digits of the answer, so markup never reaches the reply', async () => {
+    const answer = 'See <b>https://x.example</b> because "reasons".';
+    expect(await complete(reply(answer))).toEqual(await complete(reply(answer)));
+    const r = await check(answer);
+    expect(r?.say[0]).not.toMatch(/[<>]|https?:/);
   });
 });
 

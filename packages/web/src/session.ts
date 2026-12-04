@@ -50,6 +50,8 @@ export interface SessionDeps {
   defense?: { provider: LLMProvider; excerpts: readonly Excerpt[]; fileLang: Locale };
   /** Runs `fn` after `ms` and returns a cancel function; for the waiting line. Defaults to `setTimeout`. */
   schedule?: (fn: () => void, ms: number) => () => void;
+  /** Waits before each silent retry of a failed AI reply; one retry per entry. Defaults to 1.5 s, then 3 s. */
+  retryDelaysMs?: readonly number[];
 }
 
 /** The ghost line on screen: what captions show and what the mouth plays. */
@@ -196,6 +198,7 @@ export function createSession(deps: SessionDeps): SessionHandle {
   const defense = deps.defense;
   if (deps.pack.dynamic && !defense) throw new Error('A dynamic pack needs `defense` (provider and excerpts).');
   const schedule = deps.schedule ?? defaultSchedule;
+  const retryDelays = deps.retryDelaysMs ?? [1500, 3000];
   const demo = createDemoProvider();
   let demoPinned = defense?.provider.isDemo ?? true; // after 2 failures in a row, demo for the rest (Req 10.3)
   let failures = 0; // consecutive failed AI requests; a success resets it (owner decision 2026-11-20)
@@ -318,27 +321,55 @@ export function createSession(deps: SessionDeps): SessionHandle {
     const m = kitMessages[locale];
     const ctx = { excerpts: defense.excerpts, locale, followUpAllowed };
     mark('reply-requested');
-    let skipAi = false;
-    if (!demoPinned && defense.provider.stream) {
-      const outcome = await streamReply(req, ctx);
-      if (outcome.kind === 'done' || outcome.kind === 'unsupported') {
-        used.ai = true;
-        if (!(outcome.kind === 'done' && outcome.cut)) aiOk(); // a cut already counted as a failure
+    // Failed attempts are retried silently, still "thinking"; only the last failure counts (one per turn).
+    for (let attempt = 0; !demoPinned; attempt++) {
+      const got = await aiReply(req, ctx);
+      if (got) {
         replyFrom = 'ai'; // what was said came from the AI
-        const r = outcome.kind === 'done' ? outcome.reply : { kind: 'unsupported' as const, say: [m['defense.cantPoint']] };
-        return dispatch({ type: 'reply-ready', reply: r });
+        return dispatch({ type: 'reply-ready', reply: got });
       }
-      if (outcome.kind === 'demo' && !demoPinned) aiFailed(); // pinned here only by a switch: not a failure
-      skipAi = outcome.kind === 'demo'; // this turn goes to the demo rules; the next one tries AI again
+      if (demoPinned || attempt >= retryDelays.length) break;
+      await pause(retryDelays[attempt]);
     }
-    let r: DefenseReply = await ask(req, (v) => parseDefenseReply(v, ctx), {
-      kind: 'acknowledgment',
-      say: [m['defense.demo.partly']],
-    }, skipAi);
+    if (!demoPinned) aiFailed(); // pinned here only by a switch: not a failure
+    let r: DefenseReply = await ask(req, (v) => parseDefenseReply(v, ctx), { kind: 'acknowledgment', say: [m['defense.demo.partly']] }, true);
     replyFrom = lastFrom;
     // A correction without a verified quote: the ghost says so in its own words (Req 6.3).
     if (r.kind === 'unsupported') r = { kind: 'unsupported', say: [m['defense.cantPoint']] };
     dispatch({ type: 'reply-ready', reply: r });
+  }
+
+  /** One AI attempt at a reply: the stream, or the whole request when the stream isn't there or can't start. */
+  async function aiReply(req: LLMRequest, ctx: { excerpts: readonly Excerpt[]; locale: Locale; followUpAllowed: boolean }): Promise<DefenseReply | undefined> {
+    const cantPoint: DefenseReply = { kind: 'unsupported', say: [kitMessages[ctx.locale]['defense.cantPoint']] };
+    if (defense!.provider.stream) {
+      const outcome = await streamReply(req, ctx);
+      if (outcome.kind === 'done' || outcome.kind === 'unsupported') {
+        used.ai = true;
+        if (!(outcome.kind === 'done' && outcome.cut)) aiOk(); // a cut already counted as a failure
+        return outcome.kind === 'done' ? outcome.reply : cantPoint;
+      }
+      if (outcome.kind === 'demo' || demoPinned) return undefined;
+    }
+    const r = await untilSwitch(defense!.provider.complete(req).catch(() => ({ ok: false }) as const));
+    const parsed = r?.ok ? parseDefenseReply(parseJson(r.text), ctx) : undefined;
+    if (!parsed?.ok) return undefined;
+    used.ai = true;
+    aiOk();
+    // A correction without a verified quote: the ghost says so in its own words (Req 6.3).
+    return parsed.value.kind === 'unsupported' ? cantPoint : parsed.value;
+  }
+  /** Waits before a retry; a switch to the offline demo ends the wait at once. */
+  function pause(ms: number) {
+    return new Promise<void>((resolve) => {
+      const done = () => {
+        onSwitch = undefined;
+        cancel();
+        resolve();
+      };
+      const cancel = schedule(done, ms);
+      onSwitch = done;
+    });
   }
 
   /**

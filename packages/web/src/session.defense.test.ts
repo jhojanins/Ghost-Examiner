@@ -91,6 +91,7 @@ function setup(provider: LLMProvider, extra: Partial<SessionDeps> = {}) {
     locale: 'en',
     defense: { provider, excerpts, fileLang: 'en' },
     schedule,
+    retryDelaysMs: [], // the fake schedule never fires on its own: retries have their own tests
     ...extra,
   });
   if ('blocked' in handle) throw new Error('blocked');
@@ -306,6 +307,55 @@ describe('session runtime: dynamic (ghost-defense-live) sessions', () => {
     await s.answer('Because of the peak.'); // the provider fails: demo answers this turn
     expect(s.view().defense).toEqual({ mode: 'mixed', replyFrom: 'demo' });
     expect(setup(createDemoProvider()).view().defense).toEqual({ mode: 'demo' });
+  });
+  describe('silent retries of a failed reply (1.5 s, then 3 s)', () => {
+    /** Fires the next pending timer of `ms`, as the clock would. */
+    const fire = async (s: ReturnType<typeof setup>, ms: number) => {
+      const t = s.timers.find((x) => x.ms === ms && !x.cancelled);
+      expect(t, `a pending ${ms} ms timer`).toBeDefined();
+      t!.cancelled = true;
+      t!.fn();
+      await flush();
+    };
+    it('fail, fail, success: the AI reply, no fallback line, no failure counted; still thinking between tries', async () => {
+      let n = 0;
+      const { provider, calls } = scripted({ 'defense-questions': fourQuestions, 'defense-reply': () => (++n < 3 ? undefined : { kind: 'acknowledgment', say: ['Good.'] }) });
+      const s = setup(provider, { retryDelaysMs: [1500, 3000] });
+      await s.begin();
+      await s.answer('Because of the peak.');
+      expect(calls.filter((c) => c.task === 'defense-reply')).toHaveLength(1);
+      expect(s.view().state.reply).toBeUndefined(); // still thinking
+      await fire(s, 1500);
+      expect(calls.filter((c) => c.task === 'defense-reply')).toHaveLength(2);
+      expect(s.view().state.reply).toBeUndefined();
+      await fire(s, 3000);
+      expect(calls.filter((c) => c.task === 'defense-reply')).toHaveLength(3);
+      expect(s.view().state.reply?.say).toEqual(['Good.']);
+      expect(s.view().defense).toEqual({ mode: 'ai', replyFrom: 'ai' });
+      expect(s.lines.some((l) => l.text === kitMessages.en['defense.fallback'])).toBe(false);
+    });
+    it('three failed tries: then the fallback line and the demo reply, counted as one failed turn', async () => {
+      const { provider, calls } = scripted({ 'defense-questions': fourQuestions, 'defense-reply': () => undefined });
+      const s = setup(provider, { retryDelaysMs: [1500, 3000] });
+      await s.begin();
+      await s.answer('Because of the peak.');
+      await fire(s, 1500);
+      await fire(s, 3000);
+      expect(calls.filter((c) => c.task === 'defense-reply')).toHaveLength(3);
+      expect(s.lines.at(-1)?.text).toBe(kitMessages.en['defense.fallback']);
+      expect(s.view().defense).toEqual({ mode: 'mixed', replyFrom: 'demo' }); // one failed turn: not pinned
+    });
+    it('a switch to the offline demo during the wait ends it: no more tries, no fallback line', async () => {
+      const { provider, calls } = scripted({ 'defense-questions': fourQuestions, 'defense-reply': () => undefined });
+      const s = setup(provider, { retryDelaysMs: [1500, 3000] });
+      await s.begin();
+      await s.answer('Because of the peak.');
+      s.handle.switchToDemo();
+      await flush();
+      expect(calls.filter((c) => c.task === 'defense-reply')).toHaveLength(1);
+      expect(s.view().state.reply).toBeDefined();
+      expect(s.lines.some((l) => l.text === kitMessages.en['defense.fallback'])).toBe(false);
+    });
   });
   describe('pinning to demo after 2 consecutive failures (owner decision 2026-11-20)', () => {
     const next = async (s: ReturnType<typeof setup>) => {
